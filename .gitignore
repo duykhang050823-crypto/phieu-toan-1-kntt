@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+
+# Agent skills / local tooling
+.agents/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Logs & Editor files
+*.log
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
