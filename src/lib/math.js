@@ -49,3 +49,24 @@ export const hasBorrow = (a, b) => {
   }
   return false
 }
+
+const DIGITS_VI = ['không', 'một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy', 'tám', 'chín']
+
+export function readViNumber(n) {
+  const num = Math.max(0, Math.min(100, Math.round(Number(n) || 0)))
+  if (num < 10) return DIGITS_VI[num]
+  if (num === 10) return 'mười'
+  if (num === 100) return 'một trăm'
+  const chuc = Math.floor(num / 10)
+  const dv = num % 10
+  if (chuc === 1) {
+    if (dv === 5) return 'mười lăm'
+    return `mười ${DIGITS_VI[dv]}`
+  }
+  const chucStr = `${DIGITS_VI[chuc]} mươi`
+  if (dv === 0) return chucStr
+  if (dv === 1) return `${chucStr} mốt`
+  if (dv === 4) return `${chucStr} tư`
+  if (dv === 5) return `${chucStr} lăm`
+  return `${chucStr} ${DIGITS_VI[dv]}`
+}

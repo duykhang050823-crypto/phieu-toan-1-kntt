@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
-import { blocksFingerprint, createPage, defaultMeta, generateSheet, refreshMathVizItems, uid } from '../lib/generate'
+import { blocksFingerprint, createPage, defaultMeta, generateSheet, GENERATOR_VERSION, refreshMathVizItems, uid } from '../lib/generate'
 import { THEMES } from '../lib/themes'
 import { deleteTemplateDb, listTemplates, migrateLegacyTemplates, putTemplate } from '../lib/templateDb'
 
@@ -82,7 +82,8 @@ function initial() {
     const no = Number.isFinite(Number(last.no)) && Number(last.no) >= 0 && Number(last.no) <= 41 ? Number(last.no) : 1
     const goal = ['kp', 'hd', 'lt'].includes(last.goal) ? last.goal : 'lt'
     const drafts = read(KEY_DRAFTS, {}) || {}
-    const sheet = ensureShape(drafts[`${no}-${goal}`] || generateSheet(no, goal))
+    const cached = drafts[`${no}-${goal}`]
+    const sheet = cached?.meta?.genVersion === GENERATOR_VERSION ? ensureShape(cached) : generateSheet(no, goal)
     return { past: [], present: sheet, future: [], lastKey: null, lastT: 0 }
   } catch {
     return { past: [], present: generateSheet(1, 'lt'), future: [], lastKey: null, lastT: 0 }
@@ -221,7 +222,8 @@ export function useSheetStore() {
     })
     const base = carry(keepFrom)
     const d = drafts[`${no}-${goal}`]
-    dispatch({ type: 'reset', sheet: d ? { ...ensureShape(d), meta: { ...ensureShape(d).meta, ...base } } : generateSheet(no, goal, base) })
+    const useDraft = d?.meta?.genVersion === GENERATOR_VERSION
+    dispatch({ type: 'reset', sheet: useDraft ? { ...ensureShape(d), meta: { ...ensureShape(d).meta, ...base } } : generateSheet(no, goal, base) })
   }, [])
 
   const restore = useCallback(() => commit((s) => generateSheet(s.meta.lessonNo, s.meta.goal, { ...s.meta, seed: 7, praise: '', stars: 0, title: 'PHIẾU HỌC TẬP – TOÁN 1', layoutMode: 'auto' }, 7)), [commit])

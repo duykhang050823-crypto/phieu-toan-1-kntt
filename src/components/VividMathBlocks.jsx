@@ -74,8 +74,8 @@ export function MathHouseBlock({ b, upd, show, lineArt, isTargetSelected, select
    3. BÔNG HOA PHÉP TÍNH (Math Flower)
    ============================================================ */
 export function MathFlowerBlock({ b, upd, show, lineArt, isTargetSelected, selectTarget }) {
-  const core = b.coreOp || '× 2'
-  const petals = b.petals || ['3', '5', '7', '8', '9', '4']
+  const core = b.coreOp || '+ 2'
+  const petals = b.petals || ['1', '3', '5', '6', '7', '8']
   const setPetal = (i, val) => upd((x) => ({ ...x, petals: (x.petals || petals).map((p, j) => (j === i ? val : p)) }))
   const n = petals.length
 
@@ -83,7 +83,7 @@ export function MathFlowerBlock({ b, upd, show, lineArt, isTargetSelected, selec
     <div className="flex flex-col items-center">
       <div className="no-print mb-1 flex flex-wrap items-center gap-1" style={{ fontSize: '11px' }}>
         <span className="font-bold text-slate-500">Phép tính nhụy:</span>
-        {['× 2', '× 5', '+ 9', '− 7'].map((op) => (
+        {['+ 1', '+ 2', '+ 3', '− 2'].map((op) => (
           <button key={op} type="button" onClick={() => upd((x) => ({ ...x, coreOp: op }))}
             className={`cursor-pointer rounded-md border px-2 py-0.5 font-bold ${core === op ? 'border-amber-500 bg-amber-100 text-amber-900' : 'border-slate-200 bg-white text-slate-600'}`}>
             {op}

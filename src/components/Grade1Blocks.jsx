@@ -2,28 +2,9 @@ import React from 'react'
 import { Minus, Plus } from 'lucide-react'
 import Editable from './Editable'
 import { Icon } from './icons'
+import { readViNumber } from '../lib/math'
 
-/* ==================== HÀM ĐỌC SỐ TIẾNG VIỆT CHUẨN LỚP 1 (0–100) ==================== */
-const DIGITS_VI = ['không', 'một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy', 'tám', 'chín']
-
-export function readViNumber(n) {
-  const num = Math.max(0, Math.min(100, Math.round(Number(n) || 0)))
-  if (num < 10) return DIGITS_VI[num]
-  if (num === 10) return 'mười'
-  if (num === 100) return 'một trăm'
-  const chuc = Math.floor(num / 10)
-  const dv = num % 10
-  if (chuc === 1) {
-    if (dv === 5) return 'mười lăm'
-    return `mười ${DIGITS_VI[dv]}`
-  }
-  const chucStr = `${DIGITS_VI[chuc]} mươi`
-  if (dv === 0) return chucStr
-  if (dv === 1) return `${chucStr} mốt`
-  if (dv === 4) return `${chucStr} tư`
-  if (dv === 5) return `${chucStr} lăm`
-  return `${chucStr} ${DIGITS_VI[dv]}`
-}
+export { readViNumber }
 
 const WEEKDAYS = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật']
 
@@ -253,6 +234,7 @@ export function G1SplitMergeBlock({ b, upd, ctx }) {
     </div>
   )
 }
+
 
 /* ==================== 3. KHỐI ĐẾM HÌNH TRỰC QUAN (CHẤM TRÒN / QUE TÍNH / KHỐI LẬP PHƯƠNG) ==================== */
 function VisualCountSvg({ mode, count, lineArt }) {
@@ -487,6 +469,7 @@ export function G1Table100Block({ b, upd, ctx }) {
   )
 }
 
+
 /* ==================== 5. BẢNG CHỤC – ĐƠN VỊ (VIẾT SỐ – ĐỌC SỐ) ==================== */
 export function G1PlaceValueBlock({ b, upd, ctx }) {
   const { show, lineArt } = ctx
@@ -651,18 +634,45 @@ export function G1VertNoCarryBlock({ b, upd, ctx }) {
   )
 }
 
+
 /* ==================== 7. KHUNG DÃY 5 Ô PHÉP TÍNH CÓ LỜI VĂN LỚP 1 ==================== */
 export function G1Word5BoxBlock({ b, upd, ctx }) {
-  const { show } = ctx
+  const { show, lineArt } = ctx
   const na = Number(b.a) || 0
   const nb = Number(b.b) || 0
   const isSub = b.op === '−' || b.op === '-'
   const opStr = isSub ? '−' : '+'
   const res = isSub ? Math.max(0, na - nb) : na + nb
   const unit = b.unit || 'quả táo'
+  const showOp = !!b.showOp
 
   return (
     <div className="flex flex-col gap-[0.65em]">
+      {b.visualIcon && na <= 10 && nb <= 10 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-orange-200 bg-orange-50/40 px-3 py-1.5">
+          <div className="flex flex-wrap items-center gap-1">
+            {Array.from({ length: na }).map((_, i) => (
+              <span key={`a${i}`} className="relative inline-flex">
+                <Icon name={b.visualIcon} size="1.5em" lineArt={lineArt} />
+                {isSub && i >= na - nb && (
+                  <span className="pointer-events-none absolute inset-0 flex items-center justify-center font-extrabold text-rose-600">✕</span>
+                )}
+              </span>
+            ))}
+          </div>
+          {!isSub && nb > 0 && (
+            <>
+              <span className="font-head text-[1.1em] font-extrabold text-orange-600">+</span>
+              <div className="flex flex-wrap items-center gap-1">
+                {Array.from({ length: nb }).map((_, i) => (
+                  <Icon key={`b${i}`} name={b.visualIcon} size="1.5em" lineArt={lineArt} />
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
       <div>
         <Editable
           value={b.text || 'Lan có 5 quả táo. Mẹ cho Lan thêm 3 quả táo. Hỏi Lan có tất cả mấy quả táo?'}
@@ -671,14 +681,20 @@ export function G1Word5BoxBlock({ b, upd, ctx }) {
         />
       </div>
 
-      {/* Dãy 5 ô vuông to chuẩn Toán 1 KNTT: [ ? ] [ ? ] [ ? ] [ = ] [ ? ] */}
+      {/* Dãy 5 ô vuông to chuẩn Toán 1 KNTT: showOp=true (Hoạt động) cho sẵn dấu; showOp=false (Luyện tập) ẩn cả dấu */}
       <div className="flex flex-wrap items-center gap-[0.45em] py-1">
         <span className="box !min-w-[2.7em] !h-[2.4em] font-head text-[1.1em] font-extrabold">
           {show && <span className="ans">{na}</span>}
         </span>
-        <span className="box !min-w-[2.3em] !h-[2.4em] font-head text-[1.15em] font-extrabold">
-          {show && <span className="ans">{opStr}</span>}
-        </span>
+        {showOp ? (
+          <span className="box box-given !min-w-[2.3em] !h-[2.4em] font-head text-[1.15em] font-extrabold">
+            {opStr}
+          </span>
+        ) : (
+          <span className="box !min-w-[2.3em] !h-[2.4em] font-head text-[1.15em] font-extrabold">
+            {show && <span className="ans">{opStr}</span>}
+          </span>
+        )}
         <span className="box !min-w-[2.7em] !h-[2.4em] font-head text-[1.1em] font-extrabold">
           {show && <span className="ans">{nb}</span>}
         </span>
@@ -694,6 +710,9 @@ export function G1Word5BoxBlock({ b, upd, ctx }) {
           <input type="number" min={0} max={99} value={na} onChange={(e) => upd((x) => ({ ...x, a: Number(e.target.value) || 0 }))} className="w-10 rounded border border-slate-300 bg-white text-center font-bold" />
           <button type="button" onClick={() => upd((x) => ({ ...x, op: isSub ? '+' : '−' }))} className="cursor-pointer rounded bg-white px-1.5 font-extrabold text-orange-700">{opStr}</button>
           <input type="number" min={0} max={99} value={nb} onChange={(e) => upd((x) => ({ ...x, b: Number(e.target.value) || 0 }))} className="w-10 rounded border border-slate-300 bg-white text-center font-bold" />
+          <button type="button" onClick={() => upd((x) => ({ ...x, showOp: !x.showOp }))} className="cursor-pointer rounded border border-orange-300 bg-white px-1.5 font-bold text-orange-800" title="Bật/tắt hiện sẵn dấu phép tính">
+            {showOp ? 'Hiện dấu' : 'Ẩn dấu'}
+          </button>
         </span>
       </div>
 
@@ -950,7 +969,7 @@ export function G1ClockHourBlock({ b, upd, ctx }) {
             </svg>
             <div className="flex items-center gap-1.5 font-extrabold">
               <span className="box !min-w-[2.4em] !h-[2em]">{show && <span className="ans">{hour}</span>}</span>
-              <span>giờ</span>
+              <span>giờ{c.period ? ` ${c.period}` : ''}</span>
             </div>
             <div className="no-print flex items-center gap-1 text-[10px]">
               <button type="button" onClick={() => setClock(idx, hour - 1)} className="tbtn !h-5 !w-5"><Minus size={11} /></button>
@@ -1156,6 +1175,409 @@ export function G1VisualCompareBlock({ b, upd, ctx }) {
           )
         })}
       </div>
+    </div>
+  )
+}
+
+
+/* ==================== 13. KHUNG "KHÁM PHÁ / QUAN SÁT MẪU" CHUẨN SGK TOÁN 1 KNTT ==================== */
+export function G1ExploreModelBlock({ b, upd, ctx }) {
+  const { show, lineArt } = ctx
+  const mt = b.modelType || 'count'
+  const cardCls = `rounded-2xl border-2 p-3 ${lineArt ? 'border-black bg-white' : 'border-amber-300 bg-amber-50/45'}`
+  const pillCls = `inline-flex items-center rounded-full px-2.5 py-0.5 text-[0.75em] font-extrabold ${lineArt ? 'border border-black bg-white text-black' : 'bg-amber-500 text-white'}`
+
+  const renderVisual = () => {
+    if (mt === 'count') {
+      const n = Math.max(1, Math.min(10, Number(b.sampleNum) || 4))
+      return (
+        <div className="flex flex-wrap items-center justify-around gap-3 rounded-xl border border-slate-200 bg-white p-2.5">
+          <VisualCountSvg mode="dots" count={n} lineArt={lineArt} />
+          <span className="font-head text-[1.2em] font-extrabold text-amber-600">→</span>
+          <div className="flex items-center gap-2 font-bold">
+            <span className="box box-given !h-[2.2em] !min-w-[2.4em] font-head text-[1.2em] font-extrabold">{n}</span>
+            <span className="text-[0.95em]">Đọc là: <b>“{readViNumber(n)}”</b></span>
+          </div>
+        </div>
+      )
+    }
+
+    if (mt === 'pair11') {
+      const topN = Math.max(2, Math.min(7, Number(b.topCount) || 5))
+      const botN = Math.max(2, Math.min(7, Number(b.botCount) || 3))
+      const pairs = Math.min(topN, botN)
+      const cmp = topN > botN ? 'nhiều hơn' : topN < botN ? 'ít hơn' : 'bằng nhau'
+      const sym = topN > botN ? '>' : topN < botN ? '<' : '='
+      return (
+        <div className="flex flex-wrap items-center justify-around gap-3 rounded-xl border border-slate-200 bg-white p-2.5">
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-2">
+              {Array.from({ length: topN }).map((_, i) => (
+                <span key={`t${i}`} className="flex w-[1.8em] justify-center"><Icon name={b.iconTop || 'apple'} size="1.6em" lineArt={lineArt} /></span>
+              ))}
+            </div>
+            <div className="flex items-center gap-2">
+              {Array.from({ length: pairs }).map((_, i) => (
+                <span key={`l${i}`} className="flex w-[1.8em] justify-center">
+                  <span className="inline-block h-[1.1em] border-l-2 border-dashed border-orange-500" />
+                </span>
+              ))}
+            </div>
+            <div className="flex items-center gap-2">
+              {Array.from({ length: botN }).map((_, i) => (
+                <span key={`b${i}`} className="flex w-[1.8em] justify-center"><Icon name={b.iconBot || 'flower'} size="1.6em" lineArt={lineArt} /></span>
+              ))}
+            </div>
+          </div>
+          <div className="text-[0.9em] font-bold leading-snug">
+            <div>Nhóm trên <b>{cmp}</b> nhóm dưới</div>
+            <div className="mt-1 font-head text-[1.08em] font-extrabold text-orange-700">
+              {topN} {sym} {botN}
+            </div>
+          </div>
+        </div>
+      )
+    }
+
+    if (mt === 'split') {
+      const tot = Number(b.total) || 7
+      const pa = Number(b.partA) || 4
+      const pb = Math.max(0, tot - pa)
+      return (
+        <div className="flex flex-wrap items-center justify-around gap-3 rounded-xl border border-slate-200 bg-white p-2.5">
+          <div className="flex items-center gap-1.5">
+            <div className="flex gap-1 rounded-full border-2 border-dashed border-orange-400 bg-orange-50/50 px-2 py-1">
+              {Array.from({ length: pa }).map((_, i) => (
+                <span key={`a${i}`} className="inline-block h-[1em] w-[1em] rounded-full border-2 border-slate-800" style={{ background: lineArt ? '#fff' : '#fb923c' }} />
+              ))}
+            </div>
+            <div className="flex gap-1 rounded-full border-2 border-dashed border-sky-400 bg-sky-50/50 px-2 py-1">
+              {Array.from({ length: pb }).map((_, i) => (
+                <span key={`b${i}`} className="inline-block h-[1em] w-[1em] rounded-full border-2 border-slate-800" style={{ background: lineArt ? '#fff' : '#38bdf8' }} />
+              ))}
+            </div>
+          </div>
+          <svg viewBox="0 0 132 82" className="h-[4.2em] w-[6.8em] flex-none" aria-label={`Mẫu tách gộp ${tot} gồm ${pa} và ${pb}`}>
+            <path d="M66 28 L30 56 M66 28 L102 56" stroke="#111827" strokeWidth="2.4" />
+            <circle cx="66" cy="20" r="16" fill={lineArt ? '#fff' : '#ffedd5'} stroke="#111827" strokeWidth="2.2" />
+            <text x="66" y="25" textAnchor="middle" fontSize="15" fontWeight="800" fill="#111827">{tot}</text>
+            <circle cx="30" cy="64" r="15" fill={lineArt ? '#fff' : '#fef3c7'} stroke="#111827" strokeWidth="2.2" />
+            <text x="30" y="69" textAnchor="middle" fontSize="14" fontWeight="800" fill="#111827">{pa}</text>
+            <circle cx="102" cy="64" r="15" fill={lineArt ? '#fff' : '#e0f2fe'} stroke="#111827" strokeWidth="2.2" />
+            <text x="102" y="69" textAnchor="middle" fontSize="14" fontWeight="800" fill="#111827">{pb}</text>
+          </svg>
+          <div className="text-[0.88em] font-bold leading-snug">
+            <div>• <b>{tot}</b> gồm <b>{pa}</b> và <b>{pb}</b></div>
+            <div>• Gộp <b>{pa}</b> và <b>{pb}</b> được <b>{tot}</b></div>
+          </div>
+        </div>
+      )
+    }
+
+    if (mt === 'flatshape') {
+      return (
+        <div className="grid grid-cols-4 gap-2 rounded-xl border border-slate-200 bg-white p-2.5 text-center text-[0.82em] font-bold">
+          <div className="flex flex-col items-center gap-1">
+            <svg viewBox="0 0 44 44" className="h-[2.4em] w-[2.4em]"><rect x="6" y="6" width="32" height="32" rx="2" fill={lineArt ? '#fff' : '#fb923c'} stroke="#111827" strokeWidth="2.4" /></svg>
+            <span>Hình vuông</span>
+            <span className="text-[0.82em] font-semibold text-slate-500">Khăn tay</span>
+          </div>
+          <div className="flex flex-col items-center gap-1">
+            <svg viewBox="0 0 44 44" className="h-[2.4em] w-[2.4em]"><circle cx="22" cy="22" r="16" fill={lineArt ? '#fff' : '#facc15'} stroke="#111827" strokeWidth="2.4" /></svg>
+            <span>Hình tròn</span>
+            <span className="text-[0.82em] font-semibold text-slate-500">Mặt đồng hồ</span>
+          </div>
+          <div className="flex flex-col items-center gap-1">
+            <svg viewBox="0 0 48 44" className="h-[2.4em] w-[2.6em]"><polygon points="24,4 44,39 4,39" fill={lineArt ? '#fff' : '#4ade80'} stroke="#111827" strokeWidth="2.4" strokeLinejoin="round" /></svg>
+            <span>Hình tam giác</span>
+            <span className="text-[0.82em] font-semibold text-slate-500">Biển báo</span>
+          </div>
+          <div className="flex flex-col items-center gap-1">
+            <svg viewBox="0 0 58 40" className="h-[2.3em] w-[3.2em]"><rect x="4" y="6" width="50" height="28" rx="2" fill={lineArt ? '#fff' : '#60a5fa'} stroke="#111827" strokeWidth="2.4" /></svg>
+            <span>Hình chữ nhật</span>
+            <span className="text-[0.82em] font-semibold text-slate-500">Quyển vở</span>
+          </div>
+        </div>
+      )
+    }
+
+    if (mt === 'solid1') {
+      return (
+        <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-white p-2.5 text-center text-[0.86em] font-bold">
+          <div className="flex items-center justify-center gap-2.5 rounded-lg border border-slate-100 bg-orange-50/40 p-2">
+            <Icon name="cube" size="2.8em" lineArt={lineArt} />
+            <div className="text-left">
+              <div className="font-extrabold">Khối lập phương</div>
+              <div className="text-[0.85em] font-semibold text-slate-600">Xúc xắc, khối ru-bích</div>
+            </div>
+          </div>
+          <div className="flex items-center justify-center gap-2.5 rounded-lg border border-slate-100 bg-sky-50/40 p-2">
+            <Icon name="box" size="2.8em" lineArt={lineArt} />
+            <div className="text-left">
+              <div className="font-extrabold">Khối hộp chữ nhật</div>
+              <div className="text-[0.85em] font-semibold text-slate-600">Hộp sữa, hộp bút, viên gạch</div>
+            </div>
+          </div>
+        </div>
+      )
+    }
+
+    if (mt === 'position') {
+      return (
+        <div className="grid grid-cols-3 gap-2 rounded-xl border border-slate-200 bg-white p-2.5 text-center text-[0.82em] font-bold">
+          <div className="flex flex-col items-center justify-center rounded-lg border border-slate-100 bg-emerald-50/40 p-1.5">
+            <div className="flex items-center gap-1"><Icon name="bee" size="1.5em" lineArt={lineArt} /><span>Ở trên</span></div>
+            <div className="my-1 h-0.5 w-4/5 bg-slate-700" />
+            <div className="flex items-center gap-1"><Icon name="cat" size="1.5em" lineArt={lineArt} /><span>Ở dưới</span></div>
+          </div>
+          <div className="flex flex-col items-center justify-center rounded-lg border border-slate-100 bg-amber-50/40 p-1.5">
+            <div className="flex items-center gap-1">
+              <span className="rounded bg-white px-1.5 py-0.5 border border-slate-300">An</span>
+              <span>→</span>
+              <span className="rounded bg-amber-200 px-1.5 py-0.5 border border-amber-500">Bình</span>
+              <span>→</span>
+              <span className="rounded bg-white px-1.5 py-0.5 border border-slate-300">Chi</span>
+            </div>
+            <span className="mt-1 text-[0.85em] text-slate-600">Trước · Ở giữa · Sau</span>
+          </div>
+          <div className="flex flex-col items-center justify-center rounded-lg border border-slate-100 bg-sky-50/40 p-1.5">
+            <div className="flex items-center gap-2 font-head text-[1.05em]">
+              <span>← Trái</span>
+              <span>|</span>
+              <span>Phải →</span>
+            </div>
+            <span className="mt-1 text-[0.85em] text-slate-600">Cầm bút bằng tay phải</span>
+          </div>
+        </div>
+      )
+    }
+
+    if (mt === 'addsub10') {
+      const a = Number(b.a) || 5
+      const bVal = Number(b.b) || 3
+      const isSub = b.op === '−' || b.op === '-'
+      const res = isSub ? Math.max(0, a - bVal) : a + bVal
+      return (
+        <div className="flex flex-wrap items-center justify-around gap-3 rounded-xl border border-slate-200 bg-white p-2.5">
+          <div className="flex items-center gap-2">
+            {isSub ? (
+              <div className="flex flex-wrap gap-1">
+                {Array.from({ length: a }).map((_, i) => (
+                  <span
+                    key={i}
+                    className="relative inline-flex h-[1.3em] w-[1.3em] items-center justify-center rounded-full border-2 border-slate-800"
+                    style={{ background: lineArt ? '#fff' : (i >= a - bVal ? '#fecdd3' : '#fde047') }}
+                  >
+                    {i >= a - bVal && <span className="text-[0.85em] font-black text-rose-600">✕</span>}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <>
+                <div className="flex gap-1 rounded-full border-2 border-dashed border-orange-400 px-2 py-1">
+                  {Array.from({ length: a }).map((_, i) => (
+                    <span key={`a${i}`} className="inline-block h-[1.05em] w-[1.05em] rounded-full border-2 border-slate-800" style={{ background: lineArt ? '#fff' : '#fb923c' }} />
+                  ))}
+                </div>
+                <span className="font-head font-extrabold text-orange-600">+</span>
+                <div className="flex gap-1 rounded-full border-2 border-dashed border-sky-400 px-2 py-1">
+                  {Array.from({ length: bVal }).map((_, i) => (
+                    <span key={`b${i}`} className="inline-block h-[1.05em] w-[1.05em] rounded-full border-2 border-slate-800" style={{ background: lineArt ? '#fff' : '#38bdf8' }} />
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+          <div className="text-[0.9em] font-bold leading-snug">
+            <div className="font-head text-[1.15em] font-extrabold text-orange-700">
+              {a} {isSub ? '−' : '+'} {bVal} = {res}
+            </div>
+            <div className="text-[0.86em] text-slate-600">
+              {isSub ? `Chú ý: ${a} − 0 = ${a}; ${a} − ${a} = 0` : `Chú ý: ${a} + 0 = ${a}; 0 + ${bVal} = ${bVal}`}
+            </div>
+          </div>
+        </div>
+      )
+    }
+
+    if (mt === 'place100' || mt === 'cmp100' || mt === 'table100') {
+      const n = Math.max(10, Math.min(99, Number(b.sampleNum) || 34))
+      const chuc = Math.floor(n / 10)
+      const dv = n % 10
+      return (
+        <div className="flex flex-wrap items-center justify-around gap-3 rounded-xl border border-slate-200 bg-white p-2.5">
+          <VisualCountSvg mode="sticks" count={n} lineArt={lineArt} />
+          <div className="text-[0.88em] font-bold leading-snug">
+            {mt === 'cmp100' ? (
+              <>
+                <div>• So sánh <b>hàng chục</b> trước: số nào có hàng chục lớn hơn thì lớn hơn.</div>
+                <div>• Hàng chục bằng nhau thì so sánh <b>hàng đơn vị</b>.</div>
+                <div className="mt-0.5 font-head text-orange-700">Mẫu: {b.cmpSample || '45 > 38 (vì 4 chục > 3 chục); 52 < 57 (vì 2 < 7)'}</div>
+              </>
+            ) : mt === 'table100' ? (
+              <>
+                <div>• Trong bảng 1–100, đi sang phải 1 ô thì <b>tăng thêm 1</b>.</div>
+                <div>• Đi xuống dưới 1 hàng thì <b>tăng thêm 1 chục (10)</b>.</div>
+                <div className="mt-0.5 font-head text-orange-700">Mẫu: {n - 1} → <b>{n}</b> → {n + 1} · Xuống 1 hàng: <b>{Math.min(100, n + 10)}</b></div>
+              </>
+            ) : (
+              <>
+                <div>• <b>{n}</b> gồm <b>{chuc} chục</b> và <b>{dv} đơn vị</b> ({n} = {chuc * 10} + {dv})</div>
+                <div>• Viết số: <b className="font-head text-orange-700">{n}</b> · Đọc số: <b>“{readViNumber(n)}”</b></div>
+              </>
+            )}
+          </div>
+        </div>
+      )
+    }
+
+    if (mt === 'ruler') {
+      const len = Math.max(3, Math.min(10, Number(b.sampleLen) || 6))
+      const isCmp = !!b.compareBars
+      return isCmp ? (
+        <div className="flex flex-wrap items-center justify-around gap-3 rounded-xl border border-slate-200 bg-white p-2.5">
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center gap-2">
+              <span className="inline-block h-[1em] w-[11em] rounded border-2 border-slate-800" style={{ background: lineArt ? '#fff' : '#fb923c' }} />
+              <span className="text-[0.85em] font-bold">Dài hơn</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="inline-block h-[1em] w-[6.5em] rounded border-2 border-slate-800" style={{ background: lineArt ? '#fff' : '#38bdf8' }} />
+              <span className="text-[0.85em] font-bold">Ngắn hơn</span>
+            </div>
+          </div>
+          <div className="text-[0.86em] font-bold text-slate-700">
+            Đặt hai vật <b>thẳng một đầu</b> để so sánh dài hơn – ngắn hơn.
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-around gap-3 rounded-xl border border-slate-200 bg-white p-2.5">
+          <svg viewBox="0 0 260 72" className="h-[4.2em] w-[15em]" aria-label={`Mẫu đo thước ${len} cm`}>
+            <rect x="14" y="6" width={len * 20 - 8} height="14" rx="2" fill={lineArt ? '#fff' : '#facc15'} stroke="#111827" strokeWidth="2" />
+            <polygon points={`${14 + len * 20 - 8},6 ${14 + len * 20},13 ${14 + len * 20 - 8},20`} fill={lineArt ? '#fff' : '#fde68a'} stroke="#111827" strokeWidth="2" />
+            <line x1="14" y1="20" x2="14" y2="34" stroke="#111827" strokeWidth="1.5" strokeDasharray="3 2" />
+            <line x1={14 + len * 20} y1="20" x2={14 + len * 20} y2="34" stroke="#ea580c" strokeWidth="1.8" strokeDasharray="3 2" />
+            <rect x="8" y="34" width="244" height="32" rx="4" fill={lineArt ? '#fff' : '#ffedd5'} stroke="#111827" strokeWidth="2" />
+            {Array.from({ length: 11 }).map((_, k) => (
+              <g key={k} transform={`translate(${14 + k * 20}, 34)`}>
+                <line x1="0" y1="0" x2="0" y2="11" stroke="#111827" strokeWidth="1.8" />
+                <text x="0" y="25" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#111827">{k}</text>
+              </g>
+            ))}
+            <text x="246" y="60" textAnchor="end" fontSize="9.5" fontWeight="800" fill="#111827">cm</text>
+          </svg>
+          <div className="text-[0.86em] font-bold leading-snug">
+            <div>• Đặt một đầu vật <b>sát vạch số 0</b> của thước.</div>
+            <div>• Đầu kia trùng vạch <b>{len}</b> → Vật dài <b>{len} cm</b>.</div>
+          </div>
+        </div>
+      )
+    }
+
+    if (mt === 'vertStep') {
+      const a = Number(b.a) || 34
+      const bVal = Number(b.b) || 25
+      const isSub = b.op === '−' || b.op === '-'
+      const opStr = isSub ? '−' : '+'
+      const res = isSub ? a - bVal : a + bVal
+      return (
+        <div className="flex flex-wrap items-center justify-around gap-3 rounded-xl border border-slate-200 bg-white p-2.5">
+          <div className="vcalc-grid-wrap flex flex-col items-center rounded-lg border border-orange-200 bg-orange-50/40 px-3 py-1.5">
+            <div className="grid text-[0.52em] font-extrabold uppercase text-slate-500" style={{ gridTemplateColumns: '1em 1.2em 1.2em' }}>
+              <span /><span className="text-center">Chục</span><span className="text-center">ĐV</span>
+            </div>
+            <div className="vcalc-grid" style={{ gridTemplateColumns: '1em 1.2em 1.2em' }}>
+              <span className="vop-cell" style={{ gridColumn: 1, gridRow: '1 / span 2' }}>{opStr}</span>
+              <span className="vdigit" style={{ gridColumn: 2, gridRow: 1 }}>{Math.floor(a / 10) || ''}</span>
+              <span className="vdigit" style={{ gridColumn: 3, gridRow: 1 }}>{a % 10}</span>
+              <span className="vdigit" style={{ gridColumn: 2, gridRow: 2 }}>{bVal >= 10 ? Math.floor(bVal / 10) : ''}</span>
+              <span className="vdigit" style={{ gridColumn: 3, gridRow: 2 }}>{bVal % 10}</span>
+            </div>
+            <div className="vline w-full" />
+            <div className="vcalc-grid text-orange-700" style={{ gridTemplateColumns: '1em 1.2em 1.2em' }}>
+              <span /><span className="vdigit">{res >= 10 ? Math.floor(res / 10) : ''}</span><span className="vdigit">{res % 10}</span>
+            </div>
+          </div>
+          <div className="flex-1 min-w-[14em] text-[0.86em] font-bold leading-snug">
+            <div>• <b>Bước 1 (Đặt tính):</b> Viết số đơn vị thẳng cột đơn vị, số chục thẳng cột chục.</div>
+            <div>• <b>Bước 2 (Tính từ phải sang trái):</b> {a % 10} {opStr} {bVal % 10} = {res % 10} (viết {res % 10}); {Math.floor(a / 10)} {bVal >= 10 ? `${opStr} ${Math.floor(bVal / 10)}` : '(hạ)'} = {Math.floor(res / 10)} (viết {Math.floor(res / 10)}).</div>
+            <div className="mt-0.5 font-head text-orange-700">Kết quả: {a} {opStr} {bVal} = {res} (không nhớ)</div>
+          </div>
+        </div>
+      )
+    }
+
+    if (mt === 'clock') {
+      const hour = Math.max(1, Math.min(12, Number(b.sampleHour) || 8))
+      const hourDeg = (hour % 12) * 30
+      return (
+        <div className="flex flex-wrap items-center justify-around gap-3 rounded-xl border border-slate-200 bg-white p-2.5">
+          <svg viewBox="0 0 120 120" className="h-[5.4em] w-[5.4em] flex-none" aria-label={`Mẫu đồng hồ ${hour} giờ đúng`}>
+            <circle cx="60" cy="60" r="54" fill={lineArt ? '#fff' : '#ffedd5'} stroke="#111827" strokeWidth="2.8" />
+            <circle cx="60" cy="60" r="48" fill="#fff" stroke={lineArt ? '#111827' : '#f97316'} strokeWidth="1.5" />
+            {Array.from({ length: 12 }).map((_, i) => {
+              const n = i + 1
+              const a = (n * 30 - 90) * (Math.PI / 180)
+              return <text key={n} x={60 + 35 * Math.cos(a)} y={60 + 35 * Math.sin(a) + 4.5} textAnchor="middle" fontSize="11.5" fontWeight="800" fill="#111827">{n}</text>
+            })}
+            <line x1="60" y1="60" x2="60" y2="20" stroke={lineArt ? '#000' : '#0284c7'} strokeWidth="3" strokeLinecap="round" />
+            <line x1="60" y1="60" x2="60" y2="34" stroke={lineArt ? '#000' : '#dc2626'} strokeWidth="4.4" strokeLinecap="round" transform={`rotate(${hourDeg} 60 60)`} />
+            <circle cx="60" cy="60" r="4" fill="#111827" />
+          </svg>
+          <div className="text-[0.88em] font-bold leading-snug">
+            <div>• <b>Kim dài</b> (màu xanh) luôn chỉ đúng <b>số 12</b>.</div>
+            <div>• <b>Kim ngắn</b> (màu đỏ) chỉ số <b>{hour}</b> → Đồng hồ chỉ <b>{hour} giờ đúng</b>.</div>
+          </div>
+        </div>
+      )
+    }
+
+    // calendar
+    return (
+      <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-2.5 text-[0.84em] font-bold">
+        <div className="flex flex-wrap items-center justify-center gap-1">
+          {WEEKDAYS.map((w, i) => (
+            <React.Fragment key={w}>
+              <span className={`rounded-lg border px-1.5 py-0.5 ${lineArt ? 'border-black bg-white' : 'border-orange-300 bg-orange-50 text-orange-950'}`}>{w}</span>
+              {i < 6 && <span className="text-slate-400">→</span>}
+            </React.Fragment>
+          ))}
+        </div>
+        <div className="text-center text-slate-700">
+          Một tuần lễ có <b>7 ngày</b> (từ Thứ Hai đến Chủ nhật). Tờ lịch ngày cho biết <b>Tháng – Ngày – Thứ</b>.
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className={cardCls}>
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <span className={pillCls}>KHÁM PHÁ · QUAN SÁT MẪU</span>
+        <Editable
+          value={b.caption || 'Quan sát ví dụ mẫu để nhận biết kiến thức mới:'}
+          onCommit={(t) => upd((x) => ({ ...x, caption: t }))}
+          className="text-[0.9em] font-bold text-slate-800"
+        />
+      </div>
+      {renderVisual()}
+      {b.miniCheck && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[0.9em] font-bold text-slate-800">
+          <Editable
+            value={b.miniCheck.label}
+            onCommit={(t) => upd((x) => ({ ...x, miniCheck: { ...x.miniCheck, label: t } }))}
+          />
+          <span className="box !h-[1.9em] !min-w-[2.6em]">
+            {show && <span className="ans">{b.miniCheck.ans}</span>}
+          </span>
+          {b.miniCheck.tail && (
+            <Editable
+              value={b.miniCheck.tail}
+              onCommit={(t) => upd((x) => ({ ...x, miniCheck: { ...x.miniCheck, tail: t } }))}
+            />
+          )}
+        </div>
+      )}
     </div>
   )
 }

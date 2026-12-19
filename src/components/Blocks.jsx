@@ -7,7 +7,7 @@ import { Face, Icon } from './icons'
 import { ChainBlock, ColorByBlock, MazeBlock, McqBlock, MeasureBlock, SpotFixBlock } from './NewBlocks'
 import { AddPyramidBlock, BalanceCompareBlock, GeoClockCardBlock, MathFlowerBlock, MathHouseBlock, PictoChartBlock, ProbabilityBoxBlock } from './VividMathBlocks'
 import {
-  G1CalendarWeekBlock, G1ClockHourBlock, G1CountVisualBlock, G1PlaceValueBlock,
+  G1CalendarWeekBlock, G1ClockHourBlock, G1CountVisualBlock, G1ExploreModelBlock, G1PlaceValueBlock,
   G1RulerCmBlock, G1ShapesBlock, G1SplitMergeBlock, G1Table100Block,
   G1TraceNumBlock, G1VertNoCarryBlock, G1VisualCompareBlock, G1Word5BoxBlock,
 } from './Grade1Blocks'
@@ -608,6 +608,7 @@ export const BLOCK_TITLES = {
   mathHouse: 'Ngôi nhà tách – gộp', mathFlower: 'Bông hoa phép tính', addPyramid: 'Tháp cộng 3 tầng',
   balanceCompare: 'Cân so sánh > < =', pictoChart: 'Biểu đồ tranh', probabilityBox: 'Xác suất vui',
   geoClockCard: 'Gấp khúc & Đồng hồ',
+  g1ExploreModel: 'Khám phá · Quan sát mẫu',
   g1TraceNum: 'Tập viết số 0–10 & dấu',
   g1SplitMerge: 'Tách – gộp số (Mấy và mấy)',
   g1CountVisual: 'Đếm hình trực quan',
@@ -708,6 +709,7 @@ export function BlockShell({ b, index, exerciseNo, total, freeform = false }) {
     pictoChart: <PictoChartBlock b={b} upd={upd} show={c.show} lineArt={c.lineArt} isTargetSelected={c.isTargetSelected} selectTarget={c.selectTarget} />,
     probabilityBox: <ProbabilityBoxBlock b={b} upd={upd} show={c.show} lineArt={c.lineArt} isTargetSelected={c.isTargetSelected} selectTarget={c.selectTarget} />,
     geoClockCard: <GeoClockCardBlock b={b} upd={upd} show={c.show} lineArt={c.lineArt} />,
+    g1ExploreModel: <G1ExploreModelBlock b={b} upd={upd} ctx={c} />,
     g1TraceNum: <G1TraceNumBlock b={b} upd={upd} ctx={c} />,
     g1SplitMerge: <G1SplitMergeBlock b={b} upd={upd} ctx={c} />,
     g1CountVisual: <G1CountVisualBlock b={b} upd={upd} ctx={c} />,
