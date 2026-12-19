@@ -77,7 +77,7 @@ const clampFont = (pt) => Math.max(FONT_MIN, Math.min(FONT_MAX, +Number(pt).toFi
 
 export function CanvasBox({
   item, selected, zoom, sheetW, sheetH, otherRects, baseFontPt = 15,
-  onSelect, onChange, onGuides, onLayer, onHide, onDuplicate, onDelete, children,
+  onSelect, onChange, onGuides, onLayer, onHide, onDuplicate, onDelete, toolbarExtra, children,
 }) {
   const boxRef = useRef(null)
 
@@ -204,7 +204,7 @@ export function CanvasBox({
         height: item.autoHeight ? 'auto' : `${item.h}px`,
         minHeight: item.autoHeight ? `${item.h}px` : undefined,
         transform: item.rotate ? `rotate(${item.rotate}deg)` : undefined,
-        zIndex: selected ? Math.max(40, item.z ?? 30) : Math.max(20, item.z ?? 30),
+        zIndex: selected ? Math.max(50, (item.z ?? 30) + 20) : Math.max(20, item.z ?? 30),
         touchAction: 'none',
       }}
     >
@@ -213,40 +213,52 @@ export function CanvasBox({
       {selected && (
         <div
           data-html2canvas-ignore="true"
-          className="no-print print:hidden pointer-events-none absolute inset-0 rounded border-[1.5px] border-blue-500 shadow-[0_0_0_1px_rgba(59,130,246,0.18)]"
+          className="no-print print:hidden pointer-events-none absolute inset-0 z-30 rounded border-[1.5px] border-blue-500 shadow-[0_0_0_1px_rgba(59,130,246,0.18)]"
         >
-          {/* Thanh công cụ nổi 5 nút dạng viên thuốc Studio: Đưa lên, Đưa xuống, Ẩn, Nhân bản | Xóa */}
-          {(onLayer || onHide || onDuplicate || onDelete) && (
+          {/* Thanh công cụ nổi liền mạch phía trên: [Thông số] | Đưa lên, Đưa xuống, Ẩn, Nhân bản | Xóa */}
+          {(toolbarExtra || onLayer || onHide || onDuplicate || onDelete) && (
             <div
               data-html2canvas-ignore="true"
               onMouseDown={(e) => e.stopPropagation()}
               onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => e.stopPropagation()}
-              className="pointer-events-auto absolute -top-10 right-0 z-50 flex items-center gap-0.5 rounded-full border border-slate-200/90 bg-white/95 px-1.5 py-0.5 shadow-[0_6px_20px_-4px_rgba(15,23,42,0.18)] backdrop-blur-md"
-              style={{ fontSize: '11px' }}
+              className={`no-print print:hidden pointer-events-auto absolute z-[60] flex items-center ${
+                (item.y ?? 0) < 48 ? 'top-full pt-2' : 'bottom-full pb-2'
+              } ${(item.x ?? 0) + (item.w ?? 0) < 280 ? 'left-0' : 'right-0'}`}
+              style={{ opacity: 1, pointerEvents: 'auto', fontSize: '11px' }}
             >
-              {onLayer && (
-                <>
-                  <button type="button" onClick={() => onLayer(1)} title="Đưa lên lớp trên" aria-label="Đưa lên lớp trên" className="tbtn !h-6 !w-6 !rounded-full hover:!bg-slate-100"><ArrowUp size={13} /></button>
-                  <button type="button" onClick={() => onLayer(-1)} title="Đưa xuống lớp dưới" aria-label="Đưa xuống lớp dưới" className="tbtn !h-6 !w-6 !rounded-full hover:!bg-slate-100"><ArrowDown size={13} /></button>
-                </>
-              )}
-              {onHide && (
-                <button type="button" onClick={onHide} title="Ẩn thành phần (có thể hiện lại)" aria-label="Ẩn thành phần" className="tbtn !h-6 !w-6 !rounded-full hover:!bg-slate-100"><EyeOff size={13} /></button>
-              )}
-              {onDuplicate && (
-                <button type="button" onClick={onDuplicate} title="Nhân bản (Ctrl+D)" aria-label="Nhân bản" className="tbtn !h-6 !w-6 !rounded-full hover:!bg-slate-100"><Copy size={13} /></button>
-              )}
-              {onDelete && (
-                <>
-                  <span className="mx-0.5 h-3.5 w-px bg-slate-200" />
-                  <button type="button" onClick={onDelete} title="Xóa (Delete / Backspace)" aria-label="Xóa (Delete / Backspace)" className="tbtn !h-6 !w-6 !rounded-full !text-rose-600 hover:!bg-rose-50"><Trash2 size={13} /></button>
-                </>
-              )}
+              <div className="flex items-center gap-0.5 whitespace-nowrap rounded-full border border-slate-200/90 bg-white/95 px-1.5 py-0.5 shadow-[0_6px_20px_-4px_rgba(15,23,42,0.18)] backdrop-blur-md">
+                {toolbarExtra && (
+                  <>
+                    {toolbarExtra}
+                    {(onLayer || onHide || onDuplicate || onDelete) && (
+                      <span className="mx-0.5 h-3.5 w-px bg-slate-200" />
+                    )}
+                  </>
+                )}
+                {onLayer && (
+                  <>
+                    <button type="button" onClick={() => onLayer(1)} title="Đưa lên lớp trên" aria-label="Đưa lên lớp trên" className="tbtn !h-6 !w-6 !rounded-full hover:!bg-slate-100"><ArrowUp size={13} /></button>
+                    <button type="button" onClick={() => onLayer(-1)} title="Đưa xuống lớp dưới" aria-label="Đưa xuống lớp dưới" className="tbtn !h-6 !w-6 !rounded-full hover:!bg-slate-100"><ArrowDown size={13} /></button>
+                  </>
+                )}
+                {onHide && (
+                  <button type="button" onClick={onHide} title="Ẩn thành phần (có thể hiện lại)" aria-label="Ẩn thành phần" className="tbtn !h-6 !w-6 !rounded-full hover:!bg-slate-100"><EyeOff size={13} /></button>
+                )}
+                {onDuplicate && (
+                  <button type="button" onClick={onDuplicate} title="Nhân bản (Ctrl+D)" aria-label="Nhân bản" className="tbtn !h-6 !w-6 !rounded-full hover:!bg-slate-100"><Copy size={13} /></button>
+                )}
+                {onDelete && (
+                  <>
+                    <span className="mx-0.5 h-3.5 w-px bg-slate-200" />
+                    <button type="button" onClick={onDelete} title="Xóa (Delete / Backspace)" aria-label="Xóa (Delete / Backspace)" className="tbtn !h-6 !w-6 !rounded-full !text-rose-600 hover:!bg-rose-50"><Trash2 size={13} /></button>
+                  </>
+                )}
+              </div>
             </div>
           )}
           {item.locked ? (
-            <span className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-blue-600 text-white shadow-sm">
+            <span className="absolute -right-2 -top-2 z-40 flex h-5 w-5 items-center justify-center rounded-full bg-blue-600 text-white shadow-sm">
               <Lock size={11} />
             </span>
           ) : (
@@ -258,7 +270,7 @@ export function CanvasBox({
                   onMouseDown={(e) => e.stopPropagation()}
                   onClick={(e) => e.stopPropagation()}
                   onPointerDown={startResize(h.id)}
-                  className={`pointer-events-auto absolute h-2.5 w-2.5 rounded-full border-[1.5px] border-blue-600 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.28)] transition-transform hover:scale-125 ${h.cls}`}
+                  className={`pointer-events-auto absolute z-40 h-2.5 w-2.5 rounded-full border-[1.5px] border-blue-600 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.28)] transition-transform hover:scale-125 ${h.cls}`}
                 />
               ))}
               {/* Đường nối mảnh + nút tròn xoay thanh lịch */}
@@ -283,7 +295,7 @@ export function CanvasBox({
   )
 }
 
-export function CanvasItemContent({ item, onUpdate, lineArt }) {
+export function CanvasItemContent({ item, onUpdate, lineArt, show = false }) {
   const st = item.style || {}
   const boxStyle = {
     backgroundColor: st.bg || 'transparent',
@@ -305,7 +317,7 @@ export function CanvasItemContent({ item, onUpdate, lineArt }) {
   if (item.kind === 'mathviz') {
     return (
       <div className="h-full w-full" style={{ opacity: st.opacity ?? 1 }}>
-        <MathVisualizer item={item} onUpdate={onUpdate} lineArt={lineArt} />
+        <MathVisualizer item={item} lineArt={lineArt} show={show} />
       </div>
     )
   }

@@ -5,6 +5,7 @@ import IconSlot from './IconSlot'
 import Movable from './Movable'
 import { BlockShell, isEvalBlock, SheetCtx } from './Blocks'
 import { AlignmentGuides, CanvasBox, CanvasItemContent, isJustDragged, markJustDragged } from './CanvasLayer'
+import { MathParamTrigger } from './MathVisualizers'
 import { PAGE_BORDERS, THEMES } from '../lib/themes'
 import { BG_PATTERNS } from '../lib/backgrounds'
 import { GOALS, lessonByNo, lessonLabel } from '../data/curriculum'
@@ -679,43 +680,58 @@ export default function SheetPreview({
           })}
 
           {/* Lớp Freeform: Sticker SVG, Văn bản, Hình khối, Ảnh tải lên */}
-          {canvasItems.filter((item) => !item.hidden).map((item) => (
-            <CanvasBox
-              key={item.id}
-              item={item}
-              selected={isItemSelected(item.id, 'canvas')}
-              zoom={zoom}
-              sheetW={sheetW}
-              sheetH={sheetH}
-              baseFontPt={meta.fontPt || 15}
-              otherRects={allRects.filter((r) => r.id !== item.id)}
-              onSelect={(opts) => { onActivate?.(); onSelect({ id: item.id, kind: 'canvas', targetType: 'canvas', pageId: page.id }, opts) }}
-              onChange={(patch, k) => {
-                const { _scaledFontSize, ...geom } = patch || {}
-                onUpdateCanvasItem(
-                  page.id,
-                  item.id,
-                  (c) => ({
-                    ...c,
-                    ...geom,
-                    ...(_scaledFontSize != null ? { style: { ...(c.style || {}), fontSize: _scaledFontSize } } : {}),
-                  }),
-                  k,
-                )
-              }}
-              onGuides={setGuides}
-              onLayer={(d) => onLayerTarget?.({ id: item.id, kind: 'canvas', pageId: page.id }, d)}
-              onHide={() => { onUpdateCanvasItem(page.id, item.id, (c) => ({ ...c, hidden: true })); onSelect(null) }}
-              onDuplicate={() => onDuplicateTarget?.({ id: item.id, kind: 'canvas', pageId: page.id })}
-              onDelete={() => onDeleteTarget?.({ id: item.id, kind: 'canvas', targetType: 'canvas', pageId: page.id })}
-            >
-              <CanvasItemContent
+          {canvasItems.filter((item) => !item.hidden).map((item) => {
+            const isSel = isItemSelected(item.id, 'canvas')
+            const updateItem = (patch, historyKey) => onUpdateCanvasItem(page.id, item.id, (c) => ({ ...c, ...patch }), historyKey)
+            return (
+              <CanvasBox
+                key={item.id}
                 item={item}
-                lineArt={lineArt}
-                onUpdate={(patch) => onUpdateCanvasItem(page.id, item.id, (c) => ({ ...c, ...patch }))}
-              />
-            </CanvasBox>
-          ))}
+                selected={isSel}
+                zoom={zoom}
+                sheetW={sheetW}
+                sheetH={sheetH}
+                baseFontPt={meta.fontPt || 15}
+                otherRects={allRects.filter((r) => r.id !== item.id)}
+                onSelect={(opts) => { onActivate?.(); onSelect({ id: item.id, kind: 'canvas', targetType: 'canvas', pageId: page.id }, opts) }}
+                onChange={(patch, k) => {
+                  const { _scaledFontSize, ...geom } = patch || {}
+                  onUpdateCanvasItem(
+                    page.id,
+                    item.id,
+                    (c) => ({
+                      ...c,
+                      ...geom,
+                      ...(_scaledFontSize != null ? { style: { ...(c.style || {}), fontSize: _scaledFontSize } } : {}),
+                    }),
+                    k,
+                  )
+                }}
+                onGuides={setGuides}
+                onLayer={(d) => onLayerTarget?.({ id: item.id, kind: 'canvas', pageId: page.id }, d)}
+                onHide={() => { onUpdateCanvasItem(page.id, item.id, (c) => ({ ...c, hidden: true })); onSelect(null) }}
+                onDuplicate={() => onDuplicateTarget?.({ id: item.id, kind: 'canvas', pageId: page.id })}
+                onDelete={() => onDeleteTarget?.({ id: item.id, kind: 'canvas', targetType: 'canvas', pageId: page.id })}
+                toolbarExtra={
+                  item.kind === 'mathviz' ? (
+                    <MathParamTrigger
+                      item={item}
+                      selected={isSel}
+                      zoom={zoom}
+                      onUpdate={updateItem}
+                    />
+                  ) : null
+                }
+              >
+                <CanvasItemContent
+                  item={item}
+                  lineArt={lineArt}
+                  show={enrichedCtx.show}
+                  onUpdate={updateItem}
+                />
+              </CanvasBox>
+            )
+          })}
 
           {/* Thanh khôi phục các thành phần tự do đang bị ẩn (ẩn khi in) */}
           {canvasItems.some((item) => item.hidden) && (

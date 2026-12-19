@@ -818,7 +818,7 @@ export default function App() {
       return { targetPid: pid, targetBid: bid }
     }
     return {
-      show: showTeacherAnswers,
+      show: showTeacherAnswers || !!pg.forceAnswer || !!pg.isAnswerSheet,
       ub: (bid, fn, key) => {
         const { targetPid, targetBid } = resolveTarget(bid)
         updateBlock(targetPid, targetBid, fn, key)
