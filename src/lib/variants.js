@@ -126,6 +126,7 @@ export function buildABVariants(sheet, activePage) {
     id: uid(),
     label: 'Trang 1 – Phiếu Mã đề A',
     showHeader: true,
+    isIndependentSheet: true,
     blocks: (srcPage.blocks || []).map((b) => ({ ...JSON.parse(JSON.stringify(b)), id: uid() })),
     canvasItems: (srcPage.canvasItems || []).map((c) => ({ ...JSON.parse(JSON.stringify(c)), id: uid() })),
   }
@@ -135,6 +136,7 @@ export function buildABVariants(sheet, activePage) {
     id: uid(),
     label: 'Trang 2 – Phiếu Mã đề B (Trộn số liệu)',
     showHeader: true,
+    isIndependentSheet: true,
     blocks: (srcPage.blocks || []).map((b, i) => createVariantBlock(b, kind, seed + i * 37)),
     canvasItems: (srcPage.canvasItems || []).map((c) => ({ ...JSON.parse(JSON.stringify(c)), id: uid() })),
   }
@@ -169,8 +171,8 @@ export function buildThreeLevelDifferentiation(sheet, activePage) {
   ]
 
   return [
-    createPage('Trang 1 – Mức 1: Cơ bản (Hỗ trợ)', lv1Blocks, { showHeader: true }),
-    createPage('Trang 2 – Mức 2: Chuẩn SGK Toán 1', lv2Blocks, { showHeader: true }),
-    createPage('Trang 3 – Mức 3: Vận dụng – Mở rộng', lv3Blocks, { showHeader: true }),
+    createPage('Trang 1 – Mức 1: Cơ bản (Hỗ trợ)', lv1Blocks, { showHeader: true, isIndependentSheet: true }),
+    createPage('Trang 2 – Mức 2: Chuẩn SGK Toán 1', lv2Blocks, { showHeader: true, isIndependentSheet: true }),
+    createPage('Trang 3 – Mức 3: Vận dụng – Mở rộng', lv3Blocks, { showHeader: true, isIndependentSheet: true }),
   ]
 }

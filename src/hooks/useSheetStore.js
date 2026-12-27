@@ -46,6 +46,7 @@ function ensureShape(sheet) {
             showHeader: p.showHeader ?? (i === 0),
             forceAnswer: !!p.forceAnswer,
             isAnswerSheet: !!p.isAnswerSheet,
+            ...(p.isIndependentSheet !== undefined ? { isIndependentSheet: !!p.isIndependentSheet } : {}),
             hiddenParts: p.hiddenParts && typeof p.hiddenParts === 'object' ? { ...p.hiddenParts } : {},
             blocks: cleanBlocks(p.blocks),
             canvasItems: cleanCanvas(p.canvasItems),

@@ -1911,9 +1911,64 @@ export const createPage = (label = 'Trang 1 – Phiếu bài tập', blocks = []
   label,
   showHeader: opts.showHeader ?? true,
   forceAnswer: opts.forceAnswer ?? false,
+  ...(opts.isAnswerSheet ? { isAnswerSheet: true } : {}),
+  ...(opts.isIndependentSheet !== undefined ? { isIndependentSheet: !!opts.isIndependentSheet } : {}),
   blocks,
   canvasItems: opts.canvasItems || [],
 })
+
+export const isNonExerciseBlockType = (type) =>
+  type === 'selfeval' || type === 'praise' || type === 'footer'
+
+export function isNumberedBlock(b) {
+  if (!b || b.hidden) return false
+  if (isNonExerciseBlockType(b.type)) return false
+  if (b.hiddenParts?.badge) return false
+  return true
+}
+
+// Đánh số thứ tự bài tập xuyên trang (Global Continuous Numbering):
+// - Trang tiếp nối (Đẩy bài dư sang Trang 2, Thêm trang mới ẩn đầu phiếu...) nối tiếp bộ đếm từ trang trước.
+// - Phiếu độc lập mới (Phiếu B trong A/B, Mức 2/3 trong Phân hóa 3 mức, hoặc trang bật đầu phiếu độc lập) reset về Bài 1.
+// - Trang Đáp án GV tự động lấy đúng số bài tương ứng của từng khối đề gốc.
+export function computeBlockNumberMap(pages = []) {
+  const map = {}
+  let runningIndex = 0
+  let studentIdx = 0
+
+  for (const pg of pages || []) {
+    if (!pg || pg.forceAnswer || pg.isAnswerSheet) continue
+    const startsNewSheet =
+      studentIdx === 0 ||
+      (pg.isIndependentSheet !== undefined
+        ? Boolean(pg.isIndependentSheet && pg.showHeader !== false)
+        : Boolean(pg.showHeader))
+    if (startsNewSheet) runningIndex = 0
+    studentIdx += 1
+
+    for (const b of pg.blocks || []) {
+      if (!isNumberedBlock(b)) continue
+      runningIndex += 1
+      map[b.id] = runningIndex
+    }
+  }
+
+  for (const pg of pages || []) {
+    if (!pg || (!pg.forceAnswer && !pg.isAnswerSheet)) continue
+    let fallbackCounter = 0
+    for (const b of pg.blocks || []) {
+      if (!isNumberedBlock(b)) continue
+      if (b._srcBlockId && map[b._srcBlockId] != null) {
+        map[b.id] = map[b._srcBlockId]
+      } else {
+        fallbackCounter += 1
+        map[b.id] = fallbackCounter
+      }
+    }
+  }
+
+  return map
+}
 
 export function generateSheet(lessonNo, goal, base = {}, seed = 7) {
   const lesson = lessonByNo(lessonNo)

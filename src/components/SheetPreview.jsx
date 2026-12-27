@@ -86,7 +86,7 @@ function AddBlock({ onAdd }) {
 }
 
 export default function SheetPreview({
-  meta, page, pageIndex, totalPages, isActive, onActivate,
+  meta, page, pageIndex, totalPages, blockNumberMap, isActive, onActivate,
   setMeta, setOrientation, ctx, onOverflow, onAdd, onFitOnePage, onPushOverflow,
   onMovePage, onDuplicatePage, onDeletePage, onTogglePageHeader, onRenamePage,
   zoom, moveMode, printPreview = false, selected, selectedItems = [], onSelect, onDeleteTarget, onDuplicateTarget, onLayerTarget, onUpdateBlockBox, onUpdateCanvasItem, registerPageRef,
@@ -335,7 +335,11 @@ export default function SheetPreview({
   const setHPos = (k, pos) => setMeta({ headerPos: { ...hPos, [k]: pos } }, `hp_${k}`)
 
   let exCounter = 0
-  const exerciseNos = blocks.map((b) => (isEvalBlock(b.type) ? null : ++exCounter))
+  const exerciseNos = blocks.map((b) => {
+    if (isEvalBlock(b.type) || b.hidden || b.hiddenParts?.badge) return null
+    if (blockNumberMap && blockNumberMap[b.id] != null) return blockNumberMap[b.id]
+    return ++exCounter
+  })
 
   return (
     <div className={`page-wrapper mb-8 flex flex-col items-center ${printHidden ? 'print-skip print:hidden' : ''} ${isLastPrintPage ? 'print-last' : ''}`}>

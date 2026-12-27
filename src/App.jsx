@@ -10,7 +10,7 @@ import SheetPreview from './components/SheetPreview'
 import CanvaToolbar from './components/CanvaToolbar'
 import ErrorBoundary from './components/ErrorBoundary'
 import { isJustDragged } from './components/CanvasLayer'
-import { cloneItemBumped, newBlockOfType, uid } from './lib/generate'
+import { cloneItemBumped, computeBlockNumberMap, newBlockOfType, uid } from './lib/generate'
 import { lessonByNo, lessonLabel } from './data/curriculum'
 import { buildABVariants, buildThreeLevelDifferentiation } from './lib/variants'
 
@@ -380,6 +380,9 @@ export default function App() {
         : pg,
     )
   }, [pages])
+
+  // Bản đồ đánh số thứ tự bài tập xuyên trang (Trang 1 → Trang 2 nối tiếp; Phiếu độc lập reset về 1; Đáp án GV đồng bộ 100%)
+  const blockNumberMap = useMemo(() => computeBlockNumberMap(resolvedPages), [resolvedPages])
 
   const selectedObj = useMemo(() => {
     if (!selected) return null
@@ -1341,6 +1344,7 @@ export default function App() {
                   page={pg}
                   pageIndex={idx}
                   totalPages={resolvedPages.length}
+                  blockNumberMap={blockNumberMap}
                   isActive={pg.id === activePage?.id}
                   onActivate={() => setActivePageId(pg.id)}
                   setMeta={setMeta}
