@@ -1,4 +1,5 @@
 import React from 'react'
+import { Trophy } from 'lucide-react'
 import Editable from './Editable'
 
 /* ==================== 1. ĐOÀN TÀU SỐ LIÊN TIẾP (PV 10 / TRÒN CHỤC / PV 100) ==================== */
@@ -195,7 +196,7 @@ export function G1BoardGameBlock({ b, upd, ctx }) {
     { no: 6, label: 'Trượt ↓2', ans: '' },
     { no: 7, label: '10 ? 7', ans: '>' },
     { no: 8, label: '6 + 4 = ?', ans: '10' },
-    { no: 9, label: 'ĐÍCH 🏆', ans: '' },
+    { no: 9, label: 'ĐÍCH', ans: '' },
   ]
   const bgPalette = ['#fef3c7', '#ffedd5', '#fce7f3', '#dcfce7', '#e0f2fe', '#ede9fe']
 
@@ -216,7 +217,8 @@ export function G1BoardGameBlock({ b, upd, ctx }) {
             <span className="absolute left-1.5 top-1 rounded-full bg-white/90 px-1.5 text-[0.68em] font-extrabold text-slate-700 border border-slate-400">
               {c.no}
             </span>
-            <div className="mt-2 font-head text-[0.95em] font-extrabold text-slate-900">
+            <div className="mt-2 flex items-center justify-center gap-1 font-head text-[0.95em] font-extrabold text-slate-900">
+              {isEnd && <Trophy size={14} className="flex-none text-amber-700" />}
               <Editable value={c.label} onCommit={(t) => setCell(idx, { label: t })} />
             </div>
             {show && c.ans && (

@@ -1,5 +1,5 @@
 ﻿import React, { createContext, useContext, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, GripVertical, Minus, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, GripVertical, Minus, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import Editable from './Editable'
 import IconSlot from './IconSlot'
 import Movable from './Movable'
@@ -15,6 +15,7 @@ import {
   G1BoardGameBlock, G1CircleMaxMinBlock, G1CompositeShapesBlock, G1NumberTrainBlock,
 } from './Grade1GameBlocks'
 import { calcVertical, evalExpr } from '../lib/math'
+import { swapWordContext } from '../lib/generate'
 import { markJustDragged } from './CanvasLayer'
 
 const FLOW_HANDLES = [
@@ -321,7 +322,7 @@ function MatchBlock({ b, upd }) {
             key={i}
             data-sub-item={`${b.id}:${i}`}
             onMouseDown={(e) => selectTarget?.(e, { targetType: 'subItem', id: b.id, subId: i, label: `Cặp nối #${i + 1}` })}
-            className={`match-cell sel-item justify-end pr-[0.9em] ${isTargetSelected?.('subItem', b.id, i) ? 'is-sel' : ''}`}
+            className={`match-cell sel-item justify-end pr-[1.5em] ${isTargetSelected?.('subItem', b.id, i) ? 'is-sel' : ''}`}
             style={{ height: '4.3em' }}
           >
             <IconSlot name={o.icon} onChange={(icon) => setSide('left', i, { icon })} size="2.6em" />
@@ -353,7 +354,7 @@ function MatchBlock({ b, upd }) {
           <div
             key={i}
             onMouseDown={(e) => selectTarget?.(e, { targetType: 'subItem', id: b.id, subId: i, label: `Cặp nối #${i + 1}` })}
-            className={`match-cell sel-item pl-[0.9em] ${isTargetSelected?.('subItem', b.id, i) ? 'is-sel' : ''}`}
+            className={`match-cell sel-item pl-[1.5em] ${isTargetSelected?.('subItem', b.id, i) ? 'is-sel' : ''}`}
             style={{ height: '4.3em' }}
           >
             <span className="dot absolute left-0" />
@@ -449,6 +450,14 @@ function WordBlock({ b, upd }) {
           <input type="number" min={0} max={99} value={a} onChange={(e) => upd((x) => ({ ...x, a: Number(e.target.value) || 0, op: opStr, b: Number(bNum) }))} className="w-10 rounded border border-slate-300 bg-white text-center font-bold" />
           <button type="button" onClick={() => upd((x) => ({ ...x, a: Number(a), op: isSub ? '+' : '−', b: Number(bNum) }))} className="cursor-pointer rounded bg-white px-1.5 font-extrabold text-orange-700">{opStr}</button>
           <input type="number" min={0} max={99} value={bNum} onChange={(e) => upd((x) => ({ ...x, a: Number(a), op: opStr, b: Number(e.target.value) || 0 }))} className="w-10 rounded border border-slate-300 bg-white text-center font-bold" />
+          <button
+            type="button"
+            onClick={() => upd((x) => swapWordContext({ ...x, a: Number(a), op: opStr, b: Number(bNum), unit }))}
+            title="Đổi nhanh tên nhân vật (Nam, Mai, Việt, Mi, Rô-bốt) & đồ vật, giữ nguyên số liệu"
+            className="inline-flex cursor-pointer items-center gap-1 rounded border border-sky-300 bg-sky-50 px-1.5 py-0.5 font-bold text-sky-800 hover:bg-sky-100"
+          >
+            <RefreshCw size={10} /> Đổi ngữ cảnh
+          </button>
         </span>
       </div>
 
@@ -795,7 +804,7 @@ export function BlockShell({ b, index, exerciseNo, total, freeform = false }) {
       onDragLeave={() => setOver(false)}
       onDrop={(e) => { if (freeform) return; e.preventDefault(); setOver(false); setDrag(false); c.reorder(c.dragId.current, b.id) }}
     >
-      <div data-html2canvas-ignore="true" className="block-tools no-print print:hidden" style={{ fontSize: '12px' }}>
+      <div data-html2canvas-ignore="true" data-export-ignore="true" className="block-tools no-print print:hidden" style={{ fontSize: '12px' }}>
         <span className="tool-label">{BLOCK_TITLES[b.type] || b.type}</span>
         {!freeform && (
           <>

@@ -278,10 +278,10 @@ export function PictoChartBlock({ b, upd, show, lineArt, isTargetSelected, selec
     { icon: 'star', label: 'Sao', count: 4 },
   ]
   const setCol = (ci, patch) => upd((x) => ({ ...x, cols: (x.cols || cols).map((c, j) => (j === ci ? { ...c, ...patch } : c)) }))
-  const sorted = [...cols].sort((a, z) => z.count - a.count)
-  const most = sorted[0]
-  const least = sorted[sorted.length - 1]
-  const diff = most && least ? most.count - least.count : 0
+  const maxCount = Math.max(...cols.map((c) => Number(c.count) || 0))
+  const minCount = Math.min(...cols.map((c) => Number(c.count) || 0))
+  const mostLabels = cols.filter((c) => (Number(c.count) || 0) === maxCount).map((c) => c.label).join(', ')
+  const diff = maxCount - minCount
 
   return (
     <div>
@@ -319,7 +319,7 @@ export function PictoChartBlock({ b, upd, show, lineArt, isTargetSelected, selec
       <div className="mt-2 flex flex-col gap-1 text-[0.92em] font-semibold">
         <div className="flex flex-wrap items-center gap-1">
           <span>a) Loại có <b>nhiều nhất</b> là:</span>
-          <span className="box box-wide !h-[1.7em]">{show && most && <span className="ans">{most.label}</span>}</span>
+          <span className="box box-wide !h-[1.7em]">{show && mostLabels && <span className="ans">{mostLabels}</span>}</span>
         </div>
         <div className="flex flex-wrap items-center gap-1">
           <span>b) Loại nhiều nhất hơn loại ít nhất là:</span>

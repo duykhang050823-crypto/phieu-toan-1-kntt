@@ -1,5 +1,5 @@
 import React, { useRef } from 'react'
-import { ArrowDown, ArrowUp, Copy, EyeOff, Lock, RotateCw, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Copy, EyeOff, Lock, RotateCw, Trash2, Unlock } from 'lucide-react'
 import Editable from './Editable'
 import { Icon } from './icons'
 import MathVisualizer from './MathVisualizers'
@@ -77,7 +77,7 @@ const clampFont = (pt) => Math.max(FONT_MIN, Math.min(FONT_MAX, +Number(pt).toFi
 
 export function CanvasBox({
   item, selected, zoom, sheetW, sheetH, otherRects, baseFontPt = 15,
-  onSelect, onChange, onGuides, onLayer, onHide, onDuplicate, onDelete, toolbarExtra, children,
+  onSelect, onChange, onGuides, onLayer, onHide, onDuplicate, onDelete, onToggleLock, toolbarExtra, children,
 }) {
   const boxRef = useRef(null)
 
@@ -213,12 +213,14 @@ export function CanvasBox({
       {selected && (
         <div
           data-html2canvas-ignore="true"
+          data-export-ignore="true"
           className="no-print print:hidden pointer-events-none absolute inset-0 z-30 rounded border-[1.5px] border-blue-500 shadow-[0_0_0_1px_rgba(59,130,246,0.18)]"
         >
-          {/* Thanh công cụ nổi liền mạch phía trên: [Thông số] | Đưa lên, Đưa xuống, Ẩn, Nhân bản | Xóa */}
-          {(toolbarExtra || onLayer || onHide || onDuplicate || onDelete) && (
+          {/* Thanh công cụ nổi liền mạch phía trên: [Thông số] | Đưa lên, Đưa xuống, Ẩn, Khóa, Nhân bản | Xóa */}
+          {(toolbarExtra || onLayer || onHide || onToggleLock || onDuplicate || onDelete) && (
             <div
               data-html2canvas-ignore="true"
+              data-export-ignore="true"
               onMouseDown={(e) => e.stopPropagation()}
               onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => e.stopPropagation()}
@@ -231,7 +233,7 @@ export function CanvasBox({
                 {toolbarExtra && (
                   <>
                     {toolbarExtra}
-                    {(onLayer || onHide || onDuplicate || onDelete) && (
+                    {(onLayer || onHide || onToggleLock || onDuplicate || onDelete) && (
                       <span className="mx-0.5 h-3.5 w-px bg-slate-200" />
                     )}
                   </>
@@ -244,6 +246,18 @@ export function CanvasBox({
                 )}
                 {onHide && (
                   <button type="button" onClick={onHide} title="Ẩn thành phần (có thể hiện lại)" aria-label="Ẩn thành phần" className="tbtn !h-6 !w-6 !rounded-full hover:!bg-slate-100"><EyeOff size={13} /></button>
+                )}
+                {onToggleLock && (
+                  <button
+                    type="button"
+                    onClick={onToggleLock}
+                    title={item.locked ? 'Mở khóa vị trí khối này' : 'Khóa vị trí tránh kéo nhầm'}
+                    aria-label={item.locked ? 'Mở khóa vị trí' : 'Khóa vị trí'}
+                    aria-pressed={!!item.locked}
+                    className={`tbtn !h-6 !w-6 !rounded-full ${item.locked ? '!bg-blue-600 !text-white hover:!bg-blue-700' : 'hover:!bg-slate-100'}`}
+                  >
+                    {item.locked ? <Lock size={12} /> : <Unlock size={12} />}
+                  </button>
                 )}
                 {onDuplicate && (
                   <button type="button" onClick={onDuplicate} title="Nhân bản (Ctrl+D)" aria-label="Nhân bản" className="tbtn !h-6 !w-6 !rounded-full hover:!bg-slate-100"><Copy size={13} /></button>

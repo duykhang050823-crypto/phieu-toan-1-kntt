@@ -58,9 +58,9 @@ function blurActiveIfNotEditing(e) {
 function AddBlock({ onAdd }) {
   const [open, setOpen] = useState(false)
   return (
-    <div className="no-print relative mt-2 flex justify-center" style={{ fontSize: '13px' }}>
+    <div data-export-ignore="true" data-html2canvas-ignore="true" className="no-print print:hidden relative mt-2 flex justify-center" style={{ fontSize: '13px' }}>
       <button type="button" onClick={() => setOpen((o) => !o)}
-        className="flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full border-2 border-dashed border-slate-400 bg-white/90 px-4 font-bold text-slate-600 hover:border-amber-500 hover:text-amber-700">
+        className="flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full border-2 border-dashed border-slate-400 bg-white/90 px-4 font-bold text-slate-600 transition-colors hover:border-amber-500 hover:text-amber-700">
         <Plus size={16} /> Thêm bài tập mới vào trang này
       </button>
       {open && (
@@ -72,7 +72,7 @@ function AddBlock({ onAdd }) {
                 className="min-h-[36px] cursor-pointer rounded-lg border border-slate-100 px-2.5 text-left text-xs font-bold text-slate-700 hover:border-amber-300 hover:bg-amber-50">+ {l}</button>
             ))}
           </div>
-          <div className="mb-1.5 text-xs font-extrabold uppercase tracking-wide text-orange-600">12 Khối sư phạm SVG Toán 1 ✨</div>
+          <div className="mb-1.5 text-xs font-extrabold uppercase tracking-wide text-orange-600">12 Khối sư phạm SVG Toán 1</div>
           <div className="grid grid-cols-2 gap-1">
             {ADD_TYPES_NEW.map(([t, l]) => (
               <button key={t} type="button" onClick={() => { onAdd(t); setOpen(false) }}
@@ -89,7 +89,7 @@ export default function SheetPreview({
   meta, page, pageIndex, totalPages, isActive, onActivate,
   setMeta, setOrientation, ctx, onOverflow, onAdd, onFitOnePage, onPushOverflow,
   onMovePage, onDuplicatePage, onDeletePage, onTogglePageHeader, onRenamePage,
-  zoom, moveMode, selected, selectedItems = [], onSelect, onDeleteTarget, onDuplicateTarget, onLayerTarget, onUpdateBlockBox, onUpdateCanvasItem, registerPageRef,
+  zoom, moveMode, printPreview = false, selected, selectedItems = [], onSelect, onDeleteTarget, onDuplicateTarget, onLayerTarget, onUpdateBlockBox, onUpdateCanvasItem, registerPageRef,
   printHidden = false, isLastPrintPage = false,
 }) {
   const { blocks = [], canvasItems = [], hiddenParts = {} } = page
@@ -134,9 +134,22 @@ export default function SheetPreview({
       cancelAnimationFrame(rafId)
       rafId = requestAnimationFrame(() => {
         const el = localRef.current
-        if (!el) return
-        // So sánh chiều cao thực tế của tờ giấy với chiều cao chuẩn A4 (ngưỡng 6px tránh rung lặp)
-        const overNow = el.scrollHeight > sheetH + 6
+        const fr = frame.current
+        if (!el || !fr) return
+        // Loại trừ hoàn toàn nút/thanh phụ trợ chỉnh sửa ([data-export-ignore="true"], .no-print) khỏi phép đo tràn A4
+        const sheetRect = el.getBoundingClientRect()
+        const scale = sheetRect.width > 0 ? sheetRect.width / sheetW : (zoom || 1)
+        const printableNodes = fr.querySelectorAll('header[data-header-block="true"], section[data-block-id]')
+        let maxBottom = sheetRect.top
+        printableNodes.forEach((node) => {
+          if (node.closest('[data-export-ignore="true"], .no-print')) return
+          const r = node.getBoundingClientRect()
+          if (r.bottom > maxBottom) maxBottom = r.bottom
+        })
+        const marginPx = (Number(meta.margin) || 10) * 3.7795
+        const framePadBottom = parseFloat(window.getComputedStyle(fr).paddingBottom) || 14
+        const printableHeight = (maxBottom - sheetRect.top) / scale + marginPx + framePadBottom
+        const overNow = printableNodes.length > 0 && printableHeight > sheetH + 8
         updateOver(overNow)
       })
     }
@@ -148,7 +161,7 @@ export default function SheetPreview({
       cancelAnimationFrame(rafId)
       ro.disconnect()
     }
-  }, [page.id, freeform, sheetH, onOverflow, blocks.length, meta.fontPt, meta.margin])
+  }, [page.id, freeform, sheetH, sheetW, zoom, onOverflow, blocks.length, meta.fontPt, meta.margin, printPreview])
 
   // Tìm các khối bài tập vượt quá ranh giới 297mm để đẩy sang Trang sau bằng 1-click
   const handlePushOverflow = () => {
@@ -391,7 +404,7 @@ export default function SheetPreview({
             }
             onSelect(null)
           }}
-          className={`sheet font-body ${meta.bw ? 'bw' : ''} ${photocopy ? 'is-photocopy' : ''} ${lineArt ? 'is-lineart' : ''} ${freeform ? 'sheet-freeform' : ''} ${meta.printKeepBg === false ? 'print-no-bg' : ''} ${meta.printEco ? 'print-eco' : ''} ${isTargetSelected('bgLayer', 'bgLayer') ? 'ring-2 ring-blue-600' : ''}`}
+          className={`sheet font-body ${printPreview ? 'export-clean' : ''} ${meta.bw ? 'bw' : ''} ${photocopy ? 'is-photocopy' : ''} ${lineArt ? 'is-lineart' : ''} ${freeform ? 'sheet-freeform' : ''} ${meta.printKeepBg === false ? 'print-no-bg' : ''} ${meta.printEco ? 'print-eco' : ''} ${!printPreview && isTargetSelected('bgLayer', 'bgLayer') ? 'ring-2 ring-blue-600' : ''}`}
           style={{
             width: land ? '297mm' : '210mm',
             minHeight: land ? '210mm' : '297mm',
@@ -629,48 +642,38 @@ export default function SheetPreview({
               </div>
             ) : (
               <div className="relative z-10 flex-1">
-                <div className="no-print absolute right-2 top-0 rounded-full bg-blue-100 px-2.5 py-0.5 text-[11px] font-bold text-blue-700">
-                  Chế độ Thiết kế tự do: kéo, đổi cỡ 8 điểm, xoay &amp; căn lề thông minh
+                <div data-export-ignore="true" data-html2canvas-ignore="true" className="no-print print:hidden absolute right-2 top-0 rounded-full bg-blue-100 px-2.5 py-0.5 text-[11px] font-bold text-blue-700">
+                  Chế độ Thiết kế tự do: kéo, đổi cỡ 8 điểm, khóa vị trí &amp; căn lề thông minh
                 </div>
               </div>
             )}
           </div>
 
-          {/* Đường cắt trang A4 trực quan + 2 nút 1-click xử lý tràn */}
-          {!freeform && isOver && (
-            <div data-html2canvas-ignore="true" className="no-print print:hidden absolute left-0 right-0 z-40 border-t-2 border-dashed border-rose-500" style={{ top: `${sheetH}px`, fontSize: '12px' }}>
-              <div className="absolute right-3 -top-4 flex items-center gap-1.5 rounded-full border border-rose-300 bg-white px-2.5 py-1 shadow-lg">
-                <span className="font-extrabold text-rose-600">Vượt khổ A4</span>
-                <button type="button" onClick={onFitOnePage}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-amber-500 px-2.5 py-0.5 font-extrabold text-white hover:bg-amber-600">
-                  <Ruler size={12} /> Tự động co gọn vừa 1 trang
-                </button>
-                <button type="button" onClick={handlePushOverflow}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-blue-600 px-2.5 py-0.5 font-extrabold text-white hover:bg-blue-700">
-                  Đẩy bài dư sang Trang {pageIndex + 2} <ArrowRight size={12} />
-                </button>
-              </div>
-            </div>
+          {/* Đường kẻ mảnh đánh dấu ranh giới khổ giấy A4 (không đè chữ hay mê cung) */}
+          {!freeform && !printPreview && isOver && (
+            <div data-export-ignore="true" data-html2canvas-ignore="true" className="no-print print:hidden pointer-events-none absolute left-0 right-0 z-30 border-t-2 border-dashed border-rose-500/80" style={{ top: `${sheetH}px` }} />
           )}
 
           {/* Lớp Freeform: khối bài tập */}
           {freeform && blocks.map((b, i) => {
-            const box = b.box || { x: 56, y: 190 + i * 180, w: sheetW - 112, h: 160, rotate: 0, z: 12 + i, locked: false }
+            const safeMaxY = Math.max(120, sheetH - 180)
+            const box = b.box || { x: 56, y: Math.min(safeMaxY, 190 + i * 170), w: sheetW - 112, h: 150, rotate: 0, z: 12 + i, locked: false }
             return (
               <CanvasBox
                 key={b.id}
                 item={{ ...box, id: b.id, style: b.style, autoHeight: true }}
-                selected={isItemSelected(b.id, 'block')}
+                selected={!printPreview && isItemSelected(b.id, 'block')}
                 zoom={zoom}
                 sheetW={sheetW}
                 sheetH={sheetH}
                 baseFontPt={meta.fontPt || 15}
                 otherRects={allRects.filter((r) => r.id !== b.id)}
-                onSelect={(opts) => { onActivate?.(); onSelect({ id: b.id, kind: 'block', targetType: 'block', pageId: page.id }, opts) }}
+                onSelect={(opts) => { if (printPreview) return; onActivate?.(); onSelect({ id: b.id, kind: 'block', targetType: 'block', pageId: page.id }, opts) }}
                 onChange={(patch, k) => onUpdateBlockBox(page.id, b.id, patch, k)}
                 onGuides={setGuides}
                 onLayer={(d) => onLayerTarget?.({ id: b.id, kind: 'block', pageId: page.id }, d)}
                 onHide={() => ctx.ub(b.id, (x) => ({ ...x, hidden: true }))}
+                onToggleLock={() => onUpdateBlockBox(page.id, b.id, { locked: !box.locked })}
                 onDuplicate={() => onDuplicateTarget?.({ id: b.id, kind: 'block', pageId: page.id })}
                 onDelete={() => onDeleteTarget?.({ id: b.id, kind: 'block', targetType: 'block', pageId: page.id })}
               >
@@ -681,7 +684,7 @@ export default function SheetPreview({
 
           {/* Lớp Freeform: Sticker SVG, Văn bản, Hình khối, Ảnh tải lên */}
           {canvasItems.filter((item) => !item.hidden).map((item) => {
-            const isSel = isItemSelected(item.id, 'canvas')
+            const isSel = !printPreview && isItemSelected(item.id, 'canvas')
             const updateItem = (patch, historyKey) => onUpdateCanvasItem(page.id, item.id, (c) => ({ ...c, ...patch }), historyKey)
             return (
               <CanvasBox
@@ -693,7 +696,7 @@ export default function SheetPreview({
                 sheetH={sheetH}
                 baseFontPt={meta.fontPt || 15}
                 otherRects={allRects.filter((r) => r.id !== item.id)}
-                onSelect={(opts) => { onActivate?.(); onSelect({ id: item.id, kind: 'canvas', targetType: 'canvas', pageId: page.id }, opts) }}
+                onSelect={(opts) => { if (printPreview) return; onActivate?.(); onSelect({ id: item.id, kind: 'canvas', targetType: 'canvas', pageId: page.id }, opts) }}
                 onChange={(patch, k) => {
                   const { _scaledFontSize, ...geom } = patch || {}
                   onUpdateCanvasItem(
@@ -710,6 +713,7 @@ export default function SheetPreview({
                 onGuides={setGuides}
                 onLayer={(d) => onLayerTarget?.({ id: item.id, kind: 'canvas', pageId: page.id }, d)}
                 onHide={() => { onUpdateCanvasItem(page.id, item.id, (c) => ({ ...c, hidden: true })); onSelect(null) }}
+                onToggleLock={() => onUpdateCanvasItem(page.id, item.id, (c) => ({ ...c, locked: !c.locked }))}
                 onDuplicate={() => onDuplicateTarget?.({ id: item.id, kind: 'canvas', pageId: page.id })}
                 onDelete={() => onDeleteTarget?.({ id: item.id, kind: 'canvas', targetType: 'canvas', pageId: page.id })}
                 toolbarExtra={
@@ -735,7 +739,7 @@ export default function SheetPreview({
 
           {/* Thanh khôi phục các thành phần tự do đang bị ẩn (ẩn khi in) */}
           {canvasItems.some((item) => item.hidden) && (
-            <div data-html2canvas-ignore="true" className="no-print print:hidden absolute bottom-2 left-3 z-40 flex flex-wrap items-center gap-1.5 rounded-full border border-slate-200 bg-white/95 px-3 py-1 text-[11px] font-bold text-slate-600 shadow-md backdrop-blur-sm">
+            <div data-export-ignore="true" data-html2canvas-ignore="true" className="no-print print:hidden absolute bottom-2 left-3 z-40 flex flex-wrap items-center gap-1.5 rounded-full border border-slate-200 bg-white/95 px-3 py-1 text-[11px] font-bold text-slate-600 shadow-md backdrop-blur-sm">
               <span>Đang ẩn {canvasItems.filter((c) => c.hidden).length} thành phần</span>
               <button
                 type="button"
@@ -751,6 +755,34 @@ export default function SheetPreview({
           <AlignmentGuides guides={guides} />
         </div>
         </div>
+
+        {/* Thanh cảnh báo tràn trang A4 đặt NGOÀI mép dưới tờ giấy (tuyệt đối không đè lên mê cung / nội dung bài) */}
+        {!freeform && !printPreview && isOver && (
+          <div
+            data-export-ignore="true"
+            data-html2canvas-ignore="true"
+            className="no-print print:hidden mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50/95 px-3.5 py-2 text-xs shadow-sm"
+            style={{ width: land ? '297mm' : '210mm', fontSize: '12px' }}
+          >
+            <span className="font-extrabold text-rose-700">Nội dung trang {pageIndex + 1} đang vượt khổ in A4</span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={onFitOnePage}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-amber-500 px-3 py-1 font-extrabold text-white transition-colors hover:bg-amber-600"
+              >
+                <Ruler size={12} /> Co vừa 1 trang A4
+              </button>
+              <button
+                type="button"
+                onClick={handlePushOverflow}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-blue-600 px-3 py-1 font-extrabold text-white transition-colors hover:bg-blue-700"
+              >
+                Đẩy bài dư sang Trang {pageIndex + 2} <ArrowRight size={12} />
+              </button>
+            </div>
+          </div>
+        )}
       </SheetCtx.Provider>
     </div>
   )

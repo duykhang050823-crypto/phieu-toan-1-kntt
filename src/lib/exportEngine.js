@@ -8,11 +8,16 @@ export async function exportPagesToPng(pageItems, lessonNo) {
     .filter((item) => Boolean(item.el))
   if (!normalized.length) throw new Error('Không tìm thấy trang phiếu để xuất ảnh.')
 
+  if (typeof document !== 'undefined' && document.fonts?.ready) {
+    try { await document.fonts.ready } catch { /* ignore */ }
+  }
+
   const filter = (node) => {
     if (!node || node.nodeType !== 1) return true
     if (node.classList?.contains('no-print')) return false
     if (node.classList?.contains('icon-ghost')) return false
     if (node.getAttribute?.('data-html2canvas-ignore') === 'true') return false
+    if (node.getAttribute?.('data-export-ignore') === 'true') return false
     return true
   }
 

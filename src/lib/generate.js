@@ -7,18 +7,34 @@ import { CURATED } from '../data/curated'
 
 export { uid }
 
-export const GENERATOR_VERSION = 2
+export const GENERATOR_VERSION = 3
 
-const NAMES = ['An', 'Bình', 'Lan', 'Hà', 'Nam', 'Mai', 'Minh', 'Hoa']
-const THINGS = ['quả táo', 'bông hoa', 'quả cam', 'cái kẹo', 'viên bi', 'quyển vở', 'bút chì', 'con chim']
+const NAMES = ['Nam', 'Mai', 'Việt', 'Mi', 'Rô-bốt', 'An', 'Lan', 'Hà']
+const SMALL_THINGS = ['quả táo', 'bông hoa', 'quả cam', 'viên kẹo', 'viên bi', 'quyển vở', 'chiếc bút', 'con chim']
+const LARGE_THINGS = ['viên bi', 'quyển vở', 'bông hoa', 'viên kẹo', 'chiếc bút', 'quả táo', 'nhãn vở', 'quả cam', 'tờ giấy màu', 'hạt đậu']
+const CM_ADD_SCENES = [
+  { aLabel: 'Băng giấy xanh', bLabel: 'băng giấy đỏ', reply: 'Trả lời: Cả hai băng giấy dài' },
+  { aLabel: 'Đoạn dây đỏ', bLabel: 'đoạn dây vàng', reply: 'Trả lời: Cả hai đoạn dây dài' },
+  { aLabel: 'Băng ruy-băng hồng', bLabel: 'băng ruy-băng xanh', reply: 'Trả lời: Cả hai băng ruy-băng dài' },
+]
+const CM_SUB_SCENES = [
+  { item: 'Sợi dây', verb: 'cắt đi', reply: 'Trả lời: Sợi dây còn lại dài' },
+  { item: 'Băng giấy', verb: 'cắt bớt', reply: 'Trả lời: Băng giấy còn lại dài' },
+  { item: 'Đoạn ruy-băng', verb: 'dùng hết', reply: 'Trả lời: Đoạn ruy-băng còn lại dài' },
+]
 const THING_ICONS = {
   'quả táo': 'apple',
   'bông hoa': 'flower',
   'quả cam': 'apple',
+  'viên kẹo': 'star',
   'cái kẹo': 'star',
   'viên bi': 'star',
   'quyển vở': 'book',
+  'nhãn vở': 'book',
+  'chiếc bút': 'pencil',
   'bút chì': 'pencil',
+  'tờ giấy màu': 'leaf',
+  'hạt đậu': 'leaf',
   'con chim': 'chick',
 }
 const PAIRS = [['cat', 'fish'], ['bee', 'flower'], ['rabbit', 'carrot']]
@@ -99,6 +115,15 @@ const uniqueInts = (rng, count, lo, hi) => {
   return [...s]
 }
 
+// Sinh mảng n số trong [lo, hi] đảm bảo GIÁ TRỊ LỚN NHẤT LÀ DUY NHẤT (không bao giờ hòa nhau ở câu "Loại có nhiều nhất")
+const uniqueMaxCounts = (rng, count, lo, hi) => {
+  const span = hi - lo + 1
+  if (span >= count) return rng.shuffle(uniqueInts(rng, count, lo, hi))
+  const maxVal = rng.int(Math.min(hi, lo + 2), hi)
+  const others = Array.from({ length: count - 1 }, () => rng.int(lo, Math.max(lo, maxVal - 1)))
+  return rng.shuffle([maxVal, ...others])
+}
+
 /* ==================== HÀM DỰNG MỤC (ITEM) & KHỐI (BLOCK) ==================== */
 export const eqItem = (e, unit) => ({
   k: 'eq',
@@ -132,28 +157,30 @@ export const match = (prompt, left, right, map) => block('match', prompt, { left
 
 /* ---------- Bài toán có lời văn chuẩn Toán 1 (1–2 câu + 5 ô phép tính + 1 dòng Trả lời) ---------- */
 export function makeWord(type, v) {
-  const { a, b, th, nm, unit } = v
+  const { a, b, th, nm, unit, sceneIdx = 0 } = v
   if (type === 'unit-add') {
+    const sc = CM_ADD_SCENES[sceneIdx % CM_ADD_SCENES.length]
     return {
-      text: `Băng giấy xanh dài ${a} ${unit || 'cm'}, băng giấy đỏ dài ${b} ${unit || 'cm'}. Hỏi cả hai băng giấy dài bao nhiêu xăng-ti-mét?`,
+      text: `${sc.aLabel} dài ${a} ${unit || 'cm'}, ${sc.bLabel} dài ${b} ${unit || 'cm'}. Hỏi cả hai dài bao nhiêu xăng-ti-mét?`,
       a, b, op: '+', unit: unit || 'cm',
-      replyPrefix: 'Trả lời: Cả hai băng giấy dài',
+      replyPrefix: sc.reply,
       calculation: `${a} + ${b} = ${a + b} (${unit || 'cm'})`,
       finalAnswer: `Đáp số: ${a + b} ${unit || 'cm'}.`,
     }
   }
   if (type === 'unit-sub') {
+    const sc = CM_SUB_SCENES[sceneIdx % CM_SUB_SCENES.length]
     return {
-      text: `Sợi dây dài ${a} ${unit || 'cm'}, cắt đi ${b} ${unit || 'cm'}. Hỏi sợi dây còn lại dài bao nhiêu xăng-ti-mét?`,
+      text: `${sc.item} dài ${a} ${unit || 'cm'}, ${sc.verb} ${b} ${unit || 'cm'}. Hỏi ${sc.item.toLowerCase()} còn lại dài bao nhiêu xăng-ti-mét?`,
       a, b, op: '−', unit: unit || 'cm',
-      replyPrefix: 'Trả lời: Sợi dây còn lại dài',
+      replyPrefix: sc.reply,
       calculation: `${a} − ${b} = ${a - b} (${unit || 'cm'})`,
       finalAnswer: `Đáp số: ${a - b} ${unit || 'cm'}.`,
     }
   }
   if (type === 'sub') {
     return {
-      text: `${nm} có ${a} ${th}. ${nm} cho bạn ${b} ${th}. Hỏi ${nm} còn lại bao nhiêu ${th}?`,
+      text: `${nm} có ${a} ${th}. ${nm} tặng bạn ${b} ${th}. Hỏi ${nm} còn lại bao nhiêu ${th}?`,
       a, b, op: '−', unit: th,
       replyPrefix: `Trả lời: ${nm} còn lại`,
       calculation: `${a} − ${b} = ${a - b} (${th})`,
@@ -161,11 +188,41 @@ export function makeWord(type, v) {
     }
   }
   return {
-    text: `${nm} có ${a} ${th}. ${nm} được cho thêm ${b} ${th}. Hỏi ${nm} có tất cả bao nhiêu ${th}?`,
+    text: `${nm} có ${a} ${th}. ${nm} được tặng thêm ${b} ${th}. Hỏi ${nm} có tất cả bao nhiêu ${th}?`,
     a, b, op: '+', unit: th,
     replyPrefix: `Trả lời: ${nm} có tất cả`,
     calculation: `${a} + ${b} = ${a + b} (${th})`,
     finalAnswer: `Đáp số: ${a + b} ${th}.`,
+  }
+}
+
+// Đổi nhanh ngữ cảnh (tên nhân vật Nam/Mai/Việt/Mi/Rô-bốt & đồ vật) 1-Click mà giữ nguyên 100% số liệu phép tính
+export function swapWordContext(b) {
+  const a = Number(b?.a) || 5
+  const bNum = Number(b?.b) || 3
+  const isSub = b?.op === '−' || b?.op === '-'
+  const isCm = (b?.unit || '').trim().toLowerCase() === 'cm'
+  const nextIdx = ((Number(b?._ctxIdx) || 0) + 1)
+
+  if (isCm) {
+    const spec = makeWord(isSub ? 'unit-sub' : 'unit-add', { a, b: bNum, unit: 'cm', sceneIdx: nextIdx })
+    return { ...b, ...spec, _ctxIdx: nextIdx }
+  }
+
+  const heroPool = ['Nam', 'Mai', 'Việt', 'Mi', 'Rô-bốt']
+  const thingPool = Math.max(a, bNum) > 10 ? LARGE_THINGS : SMALL_THINGS
+  const curText = String(b?.text || '')
+  let nm = heroPool[nextIdx % heroPool.length]
+  if (curText.startsWith(nm)) nm = heroPool[(nextIdx + 1) % heroPool.length]
+  let th = thingPool[nextIdx % thingPool.length]
+  if (th === b?.unit) th = thingPool[(nextIdx + 1) % thingPool.length]
+
+  const spec = makeWord(isSub ? 'sub' : 'add', { a, b: bNum, nm, th })
+  return {
+    ...b,
+    ...spec,
+    visualIcon: b?.visualIcon ? (THING_ICONS[th] || 'apple') : b?.visualIcon,
+    _ctxIdx: nextIdx,
   }
 }
 
@@ -287,7 +344,7 @@ export const g1BoardGameBlock = (opts = {}) => block('g1BoardGame', opts.prompt 
     { no: 6, label: 'Trượt ↓2', ans: '' },
     { no: 7, label: '10 ? 7', ans: '>' },
     { no: 8, label: '6 + 4 = ?', ans: '10' },
-    { no: 9, label: 'ĐÍCH 🏆', ans: '' },
+    { no: 9, label: 'ĐÍCH', ans: '' },
   ],
 })
 
@@ -475,10 +532,11 @@ function makeShuffledMcq(rng, spec, prompt) {
 /* ==================== BỘ TRỢ GIÚP SINH DẠNG BÀI PHÂN HÓA THEO 3 MỤC TIÊU ==================== */
 function autoWord(rng, kind, { withOpSign = false } = {}) {
   const nm = rng.pick(NAMES)
-  const th = rng.pick(THINGS)
   const e = genOp(rng, kind)
+  const isLarge = ['add100_21', 'add100_22', 'sub100_21', 'sub100_22', 'addsub100', 'num100', 'cmp100', 'table100'].includes(kind) || Math.max(e.a, e.b, e.r) > 10
+  const th = rng.pick(isLarge ? LARGE_THINGS : SMALL_THINGS)
   const spec = (kind === 'cm_measure' || kind === 'length_cmp')
-    ? makeWord(e.op === '+' ? 'unit-add' : 'unit-sub', { a: e.a, b: e.b, nm, th, unit: 'cm' })
+    ? makeWord(e.op === '+' ? 'unit-add' : 'unit-sub', { a: e.a, b: e.b, nm, th, unit: 'cm', sceneIdx: rng.int(0, 2) })
     : makeWord(e.op === '+' ? 'add' : 'sub', { a: e.a, b: e.b, nm, th })
 
   if (withOpSign) {
@@ -746,16 +804,28 @@ function genMathHouseG1(rng, lo = 6, hi = 10) {
   })
 }
 
-function genNumberSeqMaze(rng, start, step, title) {
+function genNumberSeqMaze(rng, start, step, title, bounds = {}) {
   const seq = [0, 1, 2, 3, 4].map((i) => start + i * step)
   const path = [0, 3, 4, 7, 8]
-  const decoys = [seq[4] + step * 2, seq[0] + 9, seq[2] + 5, seq[1] + 7]
+  // 4 ô nhiễu ở vị trí [1, 2, 5, 6]: đảm bảo không tạo đường đi thay thế hợp lệ và nằm gọn trong [minVal, maxVal]
+  const minVal = bounds.minVal ?? Math.max(0, start - step)
+  const maxVal = bounds.maxVal ?? (seq[4] + step * 2)
+  const pickDecoy = (forbidden) => {
+    const cands = []
+    for (let v = minVal; v <= maxVal; v += step) {
+      if (!forbidden.includes(v)) cands.push(v)
+    }
+    return cands.length ? rng.pick(cands) : minVal
+  }
+  const decoyMap = {
+    1: pickDecoy([seq[1]]),       // kề ô 0 (seq[0]) -> không được bằng seq[1]
+    2: pickDecoy([seq[2], seq[3]]),
+    5: pickDecoy([seq[3], seq[4]]), // kề ô 4 (seq[2]) và ô 8 (seq[4]) -> không được bằng seq[3]
+    6: pickDecoy([seq[2], seq[3]]), // kề ô 3 (seq[1]) -> không được bằng seq[2]
+  }
   const cells = Array(9).fill('')
   path.forEach((p, idx) => { cells[p] = String(seq[idx]) })
-  let di = 0
-  for (let i = 0; i < 9; i++) {
-    if (!cells[i]) cells[i] = String(decoys[di++] ?? (seq[4] + i))
-  }
+  Object.entries(decoyMap).forEach(([idx, val]) => { cells[Number(idx)] = String(val) })
   return mazeBlock({
     prompt: title || `Góc Thử thách – Mê cung: Tô màu đường đi theo thứ tự từ ${seq[0]} đến ${seq[4]}:`,
     mazeTheme: rng.pick(['bee', 'rabbit', 'mouse']),
@@ -797,8 +867,8 @@ export function generateBlocks(kind, goal, seed, lessonNo = 1) {
     const seqStart = isLow ? 0 : 5
 
     if (goal === 'kp') {
-      const sampleN = rng.int(lo, hi)
-      const checkN = rng.int(lo, hi)
+      const [sampleN, checkN] = uniqueInts(rng, 2, lo, hi)
+      const nextBase = rng.int(lo, hi - 1)
       return [
         g1ExploreModelBlock({
           modelType: 'count',
@@ -813,14 +883,18 @@ export function generateBlocks(kind, goal, seed, lessonNo = 1) {
           blanks: [1, 3, 5],
         }),
         truefalse('Nhận diện nhanh – Đúng ghi Đ, sai ghi S:', [
-          { text: `Số liền sau của số ${lo} là số ${lo + 1}.`, v: true },
-          { text: `Số ${hi} đứng trước số ${lo} khi đếm xuôi.`, v: false },
+          { text: `Số đứng ngay sau số ${nextBase} là số ${nextBase + 1}.`, v: true },
+          { text: `Khi đếm xuôi, số ${hi} đứng trước số ${lo}.`, v: false },
           { text: `Đọc số ${sampleN} là "${readViNumber(sampleN)}".`, v: true },
         ]),
       ]
     }
     if (goal === 'hd') {
-      const c1 = rng.int(lo, hi), c2 = rng.int(lo, hi), c3 = rng.int(lo, hi)
+      const [c1, c2, c3] = uniqueInts(rng, 3, lo, hi)
+      const qTarget = rng.int(lo, hi - 1)
+      const mcqOpts = uniqueInts(rng, 4, seqStart, hi)
+      if (!mcqOpts.includes(qTarget + 1)) mcqOpts[0] = qTarget + 1
+      const ansIdx = mcqOpts.indexOf(qTarget + 1)
       return [
         g1CountVisualBlock({
           prompt: 'Đếm số chấm tròn rồi viết số thích hợp vào ô trống:',
@@ -830,24 +904,22 @@ export function generateBlocks(kind, goal, seed, lessonNo = 1) {
             { mode: 'dots', count: c3, label: 'chấm tròn' },
           ],
         }),
-        g1VisualCompareBlock({
-          prompt: 'Đếm số lượng hai nhóm hình rồi điền dấu >, <, = vào ô tròn:',
-          mode: 'icons',
-          items: [
-            { left: rng.int(lo, hi), right: rng.int(lo, hi), iconL: 'apple', iconR: 'apple' },
-            { left: rng.int(lo, hi), right: rng.int(lo, hi), iconL: 'flower', iconR: 'flower' },
-          ],
-        }),
-        fill('Hoàn thành tia số và đếm số lượng đồ vật:', [
+        fill('Hoàn thành dãy số theo thứ tự và đếm số lượng đồ vật:', [
           cellsItem([seqStart, seqStart + 1, seqStart + 2, seqStart + 3, seqStart + 4, seqStart + 5], [1, 2, 4], true),
           countItem(rng.pick(['star', 'apple', 'fish', 'flower']), rng.int(lo, hi), 'hình'),
         ]),
+        makeShuffledMcq(rng, {
+          q: `Khi đếm từ ${seqStart} đến ${hi}, số đứng ngay sau số ${qTarget} là số nào?`,
+          opts: mcqOpts.map(String),
+          ans: ansIdx,
+        }, 'Khoanh tròn vào chữ đặt trước câu trả lời đúng:'),
       ]
     }
     // Luyện tập
     const mNums = uniqueInts(rng, 3, lo, hi)
     const mOrder = rng.shuffle([0, 1, 2])
     const mIcons = rng.shuffle(['apple', 'star', 'flower', 'carrot'])
+    const picCounts = uniqueMaxCounts(rng, 4, lo, hi)
     return [
       match(
         'Nối cách đọc số với số tương ứng:',
@@ -863,13 +935,19 @@ export function generateBlocks(kind, goal, seed, lessonNo = 1) {
       pictoChartBlock({
         prompt: 'Kiểm đếm số lượng mỗi loại hình trong bảng rồi điền số thích hợp:',
         cols: [
-          { icon: 'apple', label: 'Táo', count: rng.int(lo, hi) },
-          { icon: 'flower', label: 'Hoa', count: rng.int(lo, hi) },
-          { icon: 'star', label: 'Sao', count: rng.int(lo, hi) },
-          { icon: 'carrot', label: 'Cà rốt', count: rng.int(lo, hi) },
+          { icon: 'apple', label: 'Táo', count: picCounts[0] },
+          { icon: 'flower', label: 'Hoa', count: picCounts[1] },
+          { icon: 'star', label: 'Sao', count: picCounts[2] },
+          { icon: 'carrot', label: 'Cà rốt', count: picCounts[3] },
         ],
       }),
-      genNumberSeqMaze(rng, lo, 1, `Góc Thử thách – Mê cung: Tô màu đường đi theo dãy số tăng dần từ ${lo} đến ${lo + 4}:`),
+      genNumberSeqMaze(
+        rng,
+        lo,
+        1,
+        `Góc Thử thách – Mê cung: Tô màu đường đi theo dãy số tăng dần từ ${lo} đến ${lo + 4}:`,
+        { minVal: isLow ? 0 : 5, maxVal: hi },
+      ),
     ]
   }
 
@@ -948,7 +1026,7 @@ export function generateBlocks(kind, goal, seed, lessonNo = 1) {
           { no: 6, label: 'Trượt ↓2', ans: '' },
           { no: 7, label: `Lớn nhất: 5, 9, 6`, ans: '9' },
           { no: 8, label: `10 ? ${n1}`, ans: 10 > n1 ? '>' : '=' },
-          { no: 9, label: 'ĐÍCH 🏆', ans: '' },
+          { no: 9, label: 'ĐÍCH', ans: '' },
         ],
       }),
     ]
@@ -984,13 +1062,14 @@ export function generateBlocks(kind, goal, seed, lessonNo = 1) {
       ]
     }
     if (goal === 'hd') {
+      const [dc1, dc2] = uniqueInts(rng, 2, 4, 10)
       return [
         genMathHouseG1(rng, 6, 10),
         g1CountVisualBlock({
           prompt: 'Đếm số chấm tròn rồi điền số thích hợp vào ô trống:',
           items: [
-            { mode: 'dots', count: rng.int(5, 10), label: 'chấm tròn' },
-            { mode: 'dots', count: rng.int(4, 9), label: 'chấm tròn' },
+            { mode: 'dots', count: dc1, label: 'chấm tròn' },
+            { mode: 'dots', count: dc2, label: 'chấm tròn' },
           ],
         }),
         compareBlock(rng, 'cmp10', 6),
@@ -1014,7 +1093,7 @@ export function generateBlocks(kind, goal, seed, lessonNo = 1) {
         shape: rng.pick(['apple', 'star', 'jar']),
         nums: uniqueInts(rng, 4, 2, 10),
       }),
-      genNumberSeqMaze(rng, rng.int(3, 6), 1, 'Góc Thử thách – Mê cung số: Tô màu đường đi theo thứ tự tăng dần:'),
+      genNumberSeqMaze(rng, rng.int(3, 6), 1, 'Góc Thử thách – Mê cung số: Tô màu đường đi theo thứ tự tăng dần:', { minVal: 0, maxVal: 10 }),
     ]
   }
 
@@ -1076,12 +1155,15 @@ export function generateBlocks(kind, goal, seed, lessonNo = 1) {
       }),
       pictoChartBlock({
         prompt: 'Kiểm đếm số đồ vật trong bảng rồi trả lời loại nào nhiều nhất / ít nhất:',
-        cols: [
-          { icon: 'clock', label: 'Đồng hồ tròn', count: rng.int(2, 6) },
-          { icon: 'book', label: 'Vở HCN', count: rng.int(2, 6) },
-          { icon: 'star', label: 'Khăn vuông', count: rng.int(2, 6) },
-          { icon: 'leaf', label: 'Cờ tam giác', count: rng.int(2, 6) },
-        ],
+        cols: (() => {
+          const cs = uniqueMaxCounts(rng, 4, 2, 7)
+          return [
+            { icon: 'clock', label: 'Đồng hồ tròn', count: cs[0] },
+            { icon: 'book', label: 'Vở HCN', count: cs[1] },
+            { icon: 'star', label: 'Khăn vuông', count: cs[2] },
+            { icon: 'leaf', label: 'Cờ tam giác', count: cs[3] },
+          ]
+        })(),
       }),
       g1BoardGameBlock({
         prompt: 'Góc Thử thách – Quy luật dãy hình & Trò chơi Hình học mini:',
@@ -1094,7 +1176,7 @@ export function generateBlocks(kind, goal, seed, lessonNo = 1) {
           { no: 6, label: 'Trượt ↓2', ans: '' },
           { no: 7, label: '2 tam giác ghép thành?', ans: 'Hình vuông / HCN' },
           { no: 8, label: '□ ○ □ ○ ?', ans: '□' },
-          { no: 9, label: 'ĐÍCH 🏆', ans: '' },
+          { no: 9, label: 'ĐÍCH', ans: '' },
         ],
       }),
     ]
@@ -1156,11 +1238,14 @@ export function generateBlocks(kind, goal, seed, lessonNo = 1) {
       }),
       pictoChartBlock({
         prompt: 'Bảng kiểm đếm các khối đồ chơi trong lớp học:',
-        cols: [
-          { icon: 'cube', label: 'Lập phương', count: rng.int(3, 7) },
-          { icon: 'box', label: 'Hộp CN', count: rng.int(2, 6) },
-          { icon: 'star', label: 'Ngôi sao', count: rng.int(2, 5) },
-        ],
+        cols: (() => {
+          const cs = uniqueMaxCounts(rng, 3, 2, 7)
+          return [
+            { icon: 'cube', label: 'Lập phương', count: cs[0] },
+            { icon: 'box', label: 'Hộp CN', count: cs[1] },
+            { icon: 'star', label: 'Ngôi sao', count: cs[2] },
+          ]
+        })(),
       }),
       g1BoardGameBlock({
         prompt: 'Góc Thử thách – Trò chơi Hình khối & Xếp khối lập phương:',
@@ -1173,7 +1258,7 @@ export function generateBlocks(kind, goal, seed, lessonNo = 1) {
           { no: 6, label: 'Trượt ↓2', ans: '' },
           { no: 7, label: '9 khối − 4 khối = ?', ans: '5' },
           { no: 8, label: '2 tầng, mỗi tầng 3 khối = ?', ans: '6' },
-          { no: 9, label: 'ĐÍCH 🏆', ans: '' },
+          { no: 9, label: 'ĐÍCH', ans: '' },
         ],
       }),
     ]
@@ -1220,7 +1305,7 @@ export function generateBlocks(kind, goal, seed, lessonNo = 1) {
     }
     // Luyện tập
     return [
-      genNumberSeqMaze(rng, 1, 1, 'Góc Thử thách – Mê cung định hướng: Đi sang phải hoặc xuống dưới theo thứ tự 1 → 5:'),
+      genNumberSeqMaze(rng, 1, 1, 'Góc Thử thách – Mê cung định hướng: Đi sang phải hoặc xuống dưới theo thứ tự 1 → 5:', { minVal: 0, maxVal: 5 }),
       g1CompositeShapesBlock({
         prompt: 'Quan sát vị trí các bộ phận trên hình ghép rồi đếm số hình:',
         model: rng.pick(['house', 'robot', 'train']),
@@ -1236,7 +1321,7 @@ export function generateBlocks(kind, goal, seed, lessonNo = 1) {
           { no: 6, label: 'Trượt ↓2', ans: '' },
           { no: 7, label: 'Đứng trước số 8 là?', ans: '7' },
           { no: 8, label: 'Tay viết bài là tay?', ans: 'Tay phải' },
-          { no: 9, label: 'ĐÍCH 🏆', ans: '' },
+          { no: 9, label: 'ĐÍCH', ans: '' },
         ],
       }),
     ]
@@ -1317,14 +1402,15 @@ export function generateBlocks(kind, goal, seed, lessonNo = 1) {
       ]
     }
     if (goal === 'hd') {
-      const n1 = rng.int(22, 58), n2 = rng.int(31, 79)
+      const [n1, n2] = uniqueInts(rng, 2, 22, 79)
+      const [cntSticks, cntCubes] = uniqueInts(rng, 2, 21, 65)
       const roundStart = rng.int(1, 4) * 10
       return [
         g1CountVisualBlock({
           prompt: 'Đếm số bó chục que tính và khối lập phương rồi viết số:',
           items: [
-            { mode: 'sticks', count: rng.int(21, 58), label: 'que tính' },
-            { mode: 'cubes', count: rng.int(24, 65), label: 'khối lập phương' },
+            { mode: 'sticks', count: cntSticks, label: 'que tính' },
+            { mode: 'cubes', count: cntCubes, label: 'khối lập phương' },
           ],
         }),
         fill('Phân tích cấu tạo số và tính nhẩm số tròn chục:', [
@@ -1494,7 +1580,7 @@ export function generateBlocks(kind, goal, seed, lessonNo = 1) {
         opts: [String(targetTen * 10 + targetOne), String(targetOne * 10 + targetTen), String(targetTen + targetOne), String(targetTen * 10)],
         ans: 0,
       }, 'Suy luận tìm số trên bảng 1–100:'),
-      genNumberSeqMaze(rng, rng.int(20, 50), 10, 'Góc Thử thách – Mê cung tròn chục: Tô màu đường đi tăng thêm 10 mỗi bước:'),
+      genNumberSeqMaze(rng, rng.int(20, 50), 10, 'Góc Thử thách – Mê cung tròn chục: Tô màu đường đi tăng thêm 10 mỗi bước:', { minVal: 10, maxVal: 100 }),
     ]
   }
 
@@ -1524,12 +1610,13 @@ export function generateBlocks(kind, goal, seed, lessonNo = 1) {
       ]
     }
     if (goal === 'hd') {
+      const [len1, len2] = uniqueInts(rng, 2, 4, 13)
       return [
         g1RulerCmBlock({
           prompt: 'Quan sát thước đo rồi đọc độ dài các đồ vật (cm):',
           items: [
-            { obj: 'pencil', len: rng.int(4, 12), label: 'Bút chì dài' },
-            { obj: 'ribbon', len: rng.int(5, 13), label: 'Băng giấy dài' },
+            { obj: 'pencil', len: len1, label: 'Bút chì dài' },
+            { obj: 'ribbon', len: len2, label: 'Băng giấy dài' },
           ],
         }),
         fill('Tính độ dài theo đơn vị xăng-ti-mét (cm):', nOf(rng, 'cm_measure', 4).map((e) => eqItem(e, 'cm'))),
@@ -1537,12 +1624,13 @@ export function generateBlocks(kind, goal, seed, lessonNo = 1) {
       ]
     }
     // Luyện tập
+    const [mLen1, mLen2] = uniqueInts(rng, 2, 4, 10)
     return [
       measureBlock({
         prompt: 'Đọc độ dài trên thước rồi so sánh hai vật:',
         items: [
-          { kind: 'ruler', length: rng.int(4, 9), unit: 'cm', objIcon: 'pencil', label: 'Chiếc bút dài' },
-          { kind: 'ruler', length: rng.int(5, 10), unit: 'cm', objIcon: 'carrot', label: 'Băng giấy dài' },
+          { kind: 'ruler', length: mLen1, unit: 'cm', objIcon: 'pencil', label: 'Chiếc bút dài' },
+          { kind: 'ruler', length: mLen2, unit: 'cm', objIcon: 'carrot', label: 'Băng giấy dài' },
         ],
       }),
       makeBalanceBlock(rng, 'cm_measure', 'cm'),
@@ -1558,7 +1646,7 @@ export function generateBlocks(kind, goal, seed, lessonNo = 1) {
           { no: 6, label: 'Trượt ↓2', ans: '' },
           { no: 7, label: 'Đo chiều dài lớp bằng?', ans: 'bước chân' },
           { no: 8, label: '14 cm ? 9 cm', ans: '>' },
-          { no: 9, label: 'ĐÍCH 🏆', ans: '' },
+          { no: 9, label: 'ĐÍCH', ans: '' },
         ],
       }),
     ]
@@ -1685,7 +1773,7 @@ export function generateBlocks(kind, goal, seed, lessonNo = 1) {
           { no: 6, label: 'Trượt ↓2', ans: '' },
           { no: 7, label: 'Cả 2 kim chỉ số 12?', ans: '12 giờ' },
           { no: 8, label: '10 giờ bớt 3 giờ = ?', ans: '7 giờ' },
-          { no: 9, label: 'ĐÍCH 🏆', ans: '' },
+          { no: 9, label: 'ĐÍCH', ans: '' },
         ],
       }),
     ]
@@ -1763,7 +1851,7 @@ export function generateBlocks(kind, goal, seed, lessonNo = 1) {
           { no: 6, label: 'Trượt ↓2', ans: '' },
           { no: 7, label: 'Em nghỉ học thứ mấy?', ans: 'Thứ Bảy, CN' },
           { no: 8, label: 'Sau Chủ nhật là thứ?', ans: 'Thứ Hai' },
-          { no: 9, label: 'ĐÍCH 🏆', ans: '' },
+          { no: 9, label: 'ĐÍCH', ans: '' },
         ],
       }),
     ]

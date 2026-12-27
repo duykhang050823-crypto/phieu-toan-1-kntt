@@ -238,7 +238,7 @@ export function PatternAndBorderPicker({ activePattern, activeBorder, onSelectPa
             mode === 'pattern' ? 'bg-white text-amber-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          Họa tiết nền (50)
+          Họa tiết nền ({BG_PATTERN_LIST.length})
         </button>
         <button
           type="button"
@@ -247,7 +247,7 @@ export function PatternAndBorderPicker({ activePattern, activeBorder, onSelectPa
             mode === 'border' ? 'bg-white text-amber-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          Khung viền A4 (50)
+          Khung viền A4 ({PAGE_BORDER_LIST.length})
         </button>
       </div>
 

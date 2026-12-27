@@ -1,13 +1,13 @@
 import React, { useRef, useState } from 'react'
 import {
-  BookOpen, Compass, Copy, FolderOpen, ImagePlus, Layers, LayoutGrid, Palette,
-  Pencil, Save, Search, Trash2, Type,
+  BookOpen, Compass, Copy, Download, FolderOpen, Gamepad2, ImagePlus, Layers, LayoutGrid, Palette,
+  Pencil, Save, Search, Sparkles, Trash2, Type, Upload,
 } from 'lucide-react'
 import { GOALS, TOPICS, lessonByNo, lessonLabel } from '../data/curriculum'
 import { THEMES } from '../lib/themes'
 import {
-  GRADIENT_DIRS, GRADIENT_PRESETS,
-  PASTEL_COLORS, SCENIC_BACKGROUNDS,
+  BG_PATTERN_LIST, GRADIENT_DIRS, GRADIENT_PRESETS,
+  PAGE_BORDER_LIST, PASTEL_COLORS, SCENIC_BACKGROUNDS,
 } from '../lib/backgrounds'
 import { PatternAndBorderPicker, ThemeCatalogPicker } from './DesignPickers'
 import { Icon, ICON_LABELS, ICON_NAMES } from './icons'
@@ -112,6 +112,7 @@ function ThemeThumb({ id, active, onClick }) {
 
 export default function ControlPanel({
   sheet, setMeta, setOrientation, selectLesson, onAdd, onAddCanvas, tpl, globalLines,
+  onExportJson, onImportJson,
   drawerOpen = true, drawerWidth = 320, isResizing = false, onToggleDrawer, onOpenDrawer,
 }) {
   const [rawTab, setRawTab] = useState('sgk')
@@ -136,6 +137,7 @@ export default function ControlPanel({
   const [elemSearch, setElemSearch] = useState('')
   const [stickerCat, setStickerCat] = useState('all')
   const bgFileRef = useRef(null)
+  const jsonFileRef = useRef(null)
 
   const { meta } = sheet
   const lesson = lessonByNo(meta.lessonNo)
@@ -209,16 +211,48 @@ export default function ControlPanel({
                 ))}
               </div>
               <label className={label} htmlFor="topic">Chủ đề ({topics[0].no}–{topics[topics.length - 1].no})</label>
-              <select id="topic" className={`${field} mb-2.5`} value={topic.no} onChange={(e) => go(TOPICS.find((t) => t.no === +e.target.value).lessons[0].no, meta.goal)}>
-                {topics.map((t) => <option key={t.no} value={t.no}>Chủ đề {t.no}: {t.title}</option>)}
+              <select
+                id="topic"
+                title={`Chủ đề ${topic.no}: ${topic.title}`}
+                className={`${field} mb-2.5`}
+                value={topic.no}
+                onChange={(e) => go(TOPICS.find((t) => t.no === +e.target.value).lessons[0].no, meta.goal)}
+              >
+                {topics.map((t) => <option key={t.no} value={t.no} title={`Chủ đề ${t.no}: ${t.title}`}>Chủ đề {t.no}: {t.title}</option>)}
               </select>
               <label className={label} htmlFor="lesson">Bài học</label>
-              <select id="lesson" className={`${field} mb-2.5`} value={meta.lessonNo} onChange={(e) => go(+e.target.value, meta.goal)}>
-                {topic.lessons.map((l) => <option key={l.no} value={l.no}>{lessonLabel(l)}</option>)}
+              <select
+                id="lesson"
+                title={lessonLabel(lesson)}
+                className={`${field} mb-1`}
+                value={meta.lessonNo}
+                onChange={(e) => go(+e.target.value, meta.goal)}
+              >
+                {topic.lessons.map((l) => <option key={l.no} value={l.no} title={lessonLabel(l)}>{lessonLabel(l)}</option>)}
               </select>
+              <p className="mb-2.5 px-0.5 text-[11px] font-semibold leading-snug text-slate-600" title={lessonLabel(lesson)}>
+                {lessonLabel(lesson)}
+              </p>
               <span className={label}>Mục tiêu tiết học</span>
-              <div className="flex gap-1.5">
-                {GOALS.map((g) => <button key={g.id} type="button" className={pill(meta.goal === g.id)} onClick={() => go(meta.lessonNo, g.id)}>{g.label}</button>)}
+              <div role="group" aria-label="Mục tiêu tiết học" className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-slate-100/90 p-1">
+                {GOALS.map((g) => {
+                  const active = meta.goal === g.id
+                  return (
+                    <button
+                      key={g.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => go(meta.lessonNo, g.id)}
+                      className={`min-h-[36px] cursor-pointer rounded-lg px-1.5 text-xs font-extrabold transition-all duration-150 ${
+                        active
+                          ? 'bg-white text-orange-700 shadow-xs ring-1 ring-orange-200'
+                          : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'
+                      }`}
+                    >
+                      {g.label}
+                    </button>
+                  )
+                })}
               </div>
             </div>
 
@@ -250,7 +284,38 @@ export default function ControlPanel({
                   onKeyDown={(e) => { if (e.key === 'Enter' && name.trim()) { tpl.save(name.trim()); setName('') } }}
                   className="min-h-[38px] min-w-0 flex-1 rounded-lg border-2 border-slate-200 px-2.5 text-sm font-semibold focus:border-amber-500" />
                 <button type="button" onClick={() => { tpl.save(name.trim()); setName('') }}
-                  className="min-h-[38px] cursor-pointer rounded-lg bg-amber-500 px-3 text-xs font-extrabold text-white hover:bg-amber-600">Lưu</button>
+                  className="min-h-[38px] cursor-pointer rounded-lg bg-amber-500 px-3 text-xs font-extrabold text-white transition-colors hover:bg-amber-600">Lưu</button>
+              </div>
+
+              {/* Lưu & Mở file dự án .json để sao lưu / chia sẻ giữa các máy */}
+              <div className="mt-2 grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => onExportJson?.()}
+                  title="Tải xuống file dự án .json để sao lưu hoặc gửi cho đồng nghiệp"
+                  className="flex min-h-[34px] cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 text-[11px] font-bold text-slate-700 transition-colors hover:border-amber-300 hover:bg-amber-50 hover:text-amber-900"
+                >
+                  <Download size={13} /> Xuất file .json
+                </button>
+                <button
+                  type="button"
+                  onClick={() => jsonFileRef.current?.click()}
+                  title="Mở lại file dự án phiếu học tập .json từ máy tính"
+                  className="flex min-h-[34px] cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 text-[11px] font-bold text-slate-700 transition-colors hover:border-sky-300 hover:bg-sky-50 hover:text-sky-900"
+                >
+                  <Upload size={13} /> Nhập file .json
+                </button>
+                <input
+                  ref={jsonFileRef}
+                  type="file"
+                  accept=".json,application/json"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0]
+                    if (f) onImportJson?.(f)
+                    e.target.value = ''
+                  }}
+                />
               </div>
 
               {tpl.list.length >= 4 && (
@@ -386,7 +451,9 @@ export default function ControlPanel({
               {elemSubTab === 'exercises' && (
                 <div className="flex flex-col gap-3">
                   <div className="rounded-2xl border border-orange-200 bg-white p-3 shadow-xs">
-                    <div className="mb-2 font-head text-sm font-extrabold text-orange-700">12 Khối sư phạm SVG Toán 1 – KNTT ✨</div>
+                    <div className="mb-2 flex items-center gap-1.5 font-head text-sm font-extrabold text-orange-700">
+                      <Sparkles size={14} className="flex-none" /> 12 Khối sư phạm SVG Toán 1 – KNTT
+                    </div>
                     <div className="grid grid-cols-1 gap-1.5">
                       {filteredG1.map((ex) => (
                         <button
@@ -405,7 +472,9 @@ export default function ControlPanel({
 
                   {filteredVivid.length > 0 && (
                   <div className="rounded-2xl border border-amber-200 bg-white p-3 shadow-xs">
-                    <div className="mb-2 font-head text-xs font-extrabold uppercase text-amber-800">10 Dạng bài tập trò chơi Lớp 1 🎲</div>
+                    <div className="mb-2 flex items-center gap-1.5 font-head text-xs font-extrabold uppercase text-amber-800">
+                      <Gamepad2 size={14} className="flex-none" /> 10 Dạng bài tập trò chơi Lớp 1
+                    </div>
                     <div className="grid grid-cols-1 gap-1.5">
                       {filteredVivid.map((ex) => (
                         <button
@@ -647,7 +716,12 @@ export default function ControlPanel({
                 <button type="button" className={pill(meta.orientation === 'portrait')} onClick={() => (setOrientation ? setOrientation('portrait') : setMeta({ orientation: 'portrait' }))}>A4 Dọc</button>
                 <button type="button" className={pill(meta.orientation === 'landscape')} onClick={() => (setOrientation ? setOrientation('landscape') : setMeta({ orientation: 'landscape' }))}>A4 Ngang</button>
               </div>
-              <Slider id="font" text="Cỡ chữ chung Lớp 1 (≥14.5pt)" value={meta.fontPt} min={14.5} max={22} step={0.5} unit="pt" onChange={(v) => setMeta({ fontPt: v }, 'font')} />
+              <Slider id="font" text="Cỡ chữ chung Lớp 1 (khuyên ≥14.5pt)" value={meta.fontPt} min={13} max={22} step={0.5} unit="pt" onChange={(v) => setMeta({ fontPt: v }, 'font')} />
+              {meta.fontPt < 14.5 && (
+                <div className="-mt-1.5 mb-2.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-900">
+                  Đang thu nhỏ cỡ chữ ({meta.fontPt}pt) để ép gọn vừa 1 trang A4.
+                </div>
+              )}
               <Slider id="margin" text="Lề giấy" value={meta.margin} min={5} max={22} unit="mm" onChange={(v) => setMeta({ margin: v }, 'margin')} />
               <label className="flex min-h-[36px] cursor-pointer items-center gap-2 text-xs font-bold text-slate-700">
                 <input type="checkbox" className="h-4 w-4 accent-amber-500" checked={meta.bw} onChange={(e) => setMeta({ bw: e.target.checked })} /> Chế độ nét mảnh đen trắng
@@ -727,7 +801,7 @@ export default function ControlPanel({
 
             {/* 2. Họa tiết nền & Khung viền độc lập (50 Họa tiết + 50 Khung viền) */}
             <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
-              <div className="mb-2 font-head text-sm font-extrabold text-slate-800">2. Họa tiết nền &amp; Khung viền (100)</div>
+              <div className="mb-2 font-head text-sm font-extrabold text-slate-800">2. Họa tiết nền &amp; Khung viền ({BG_PATTERN_LIST.length + PAGE_BORDER_LIST.length})</div>
               <PatternAndBorderPicker
                 activePattern={meta.bgPattern || 'none'}
                 activeBorder={meta.frameBorderStyle || 'auto'}

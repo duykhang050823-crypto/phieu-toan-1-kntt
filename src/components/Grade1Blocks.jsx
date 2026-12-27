@@ -1,8 +1,9 @@
 import React from 'react'
-import { Minus, Plus } from 'lucide-react'
+import { Minus, Plus, RefreshCw } from 'lucide-react'
 import Editable from './Editable'
 import { Icon } from './icons'
 import { readViNumber } from '../lib/math'
+import { swapWordContext } from '../lib/generate'
 
 export { readViNumber }
 
@@ -583,13 +584,16 @@ export function G1VertNoCarryBlock({ b, upd, ctx }) {
           return (
             <div key={idx} className="vcalc-grid-wrap flex flex-col items-center">
               {showCols && (
-                <div className="mb-0.5 grid text-[0.52em] font-extrabold uppercase tracking-tight text-slate-500" style={{ gridTemplateColumns: '1.15em 1.25em 1.25em' }}>
+                <div
+                  className="mb-1 grid items-center"
+                  style={{ gridTemplateColumns: '1.1em repeat(2, minmax(28px, 1.45em))', columnGap: '6px' }}
+                >
                   <span />
-                  <span className="text-center">Chục</span>
-                  <span className="text-center">ĐV</span>
+                  <span className="whitespace-nowrap text-center text-[10px] font-extrabold leading-none tracking-tight text-slate-500">CHỤC</span>
+                  <span className="whitespace-nowrap text-center text-[10px] font-extrabold leading-none tracking-tight text-slate-500">ĐV</span>
                 </div>
               )}
-              <div className="vcalc-grid" style={{ gridTemplateColumns: '1.15em 1.25em 1.25em' }}>
+              <div className="vcalc-grid" style={{ gridTemplateColumns: '1.1em repeat(2, minmax(28px, 1.45em))', columnGap: '6px' }}>
                 <button
                   type="button"
                   title="Bấm để đổi dấu + / −"
@@ -601,13 +605,13 @@ export function G1VertNoCarryBlock({ b, upd, ctx }) {
                 </button>
                 <div className="vrow-edit" style={{ gridColumn: '2 / span 2', gridRow: 1 }}>
                   <Editable value={String(it.a)} onCommit={(t) => setItem(idx, { a: t.replace(/\D/g, '').slice(0, 2) || '0' })} className="sr-edit" />
-                  <div className="vdigits" style={{ gridTemplateColumns: '1.25em 1.25em' }}>
+                  <div className="vdigits" style={{ gridTemplateColumns: 'repeat(2, minmax(28px, 1.45em))', columnGap: '6px' }}>
                     {dA.map((ch, ci) => <span key={ci} className="vdigit">{ch}</span>)}
                   </div>
                 </div>
                 <div className="vrow-edit" style={{ gridColumn: '2 / span 2', gridRow: 2 }}>
                   <Editable value={String(it.b)} onCommit={(t) => setItem(idx, { b: t.replace(/\D/g, '').slice(0, 2) || '0' })} className="sr-edit" />
-                  <div className="vdigits" style={{ gridTemplateColumns: '1.25em 1.25em' }}>
+                  <div className="vdigits" style={{ gridTemplateColumns: 'repeat(2, minmax(28px, 1.45em))', columnGap: '6px' }}>
                     {dB.map((ch, ci) => <span key={ci} className="vdigit">{ch}</span>)}
                   </div>
                 </div>
@@ -615,7 +619,7 @@ export function G1VertNoCarryBlock({ b, upd, ctx }) {
               <div className="vline w-full" />
               <div
                 className={`vans ${lineStyle === 'oly4' ? 'oly4-box' : 'grid-paper'}`}
-                style={{ minHeight: '11.5mm', display: 'grid', gridTemplateColumns: '1.15em 1.25em 1.25em', alignItems: 'center' }}
+                style={{ minHeight: '11.5mm', display: 'grid', gridTemplateColumns: '1.1em repeat(2, minmax(28px, 1.45em))', columnGap: '6px', alignItems: 'center' }}
               >
                 {show && dR.map((ch, ci) => (
                   <span key={ci} className="vdigit ans" style={{ gridColumn: ci + 2 }}>{ch}</span>
@@ -712,6 +716,14 @@ export function G1Word5BoxBlock({ b, upd, ctx }) {
           <input type="number" min={0} max={99} value={nb} onChange={(e) => upd((x) => ({ ...x, b: Number(e.target.value) || 0 }))} className="w-10 rounded border border-slate-300 bg-white text-center font-bold" />
           <button type="button" onClick={() => upd((x) => ({ ...x, showOp: !x.showOp }))} className="cursor-pointer rounded border border-orange-300 bg-white px-1.5 font-bold text-orange-800" title="Bật/tắt hiện sẵn dấu phép tính">
             {showOp ? 'Hiện dấu' : 'Ẩn dấu'}
+          </button>
+          <button
+            type="button"
+            onClick={() => upd((x) => swapWordContext(x))}
+            title="Đổi nhanh tên nhân vật (Nam, Mai, Việt, Mi, Rô-bốt) & đồ vật, giữ nguyên số liệu"
+            className="inline-flex cursor-pointer items-center gap-1 rounded border border-sky-300 bg-sky-50 px-1.5 py-0.5 font-bold text-sky-800 hover:bg-sky-100"
+          >
+            <RefreshCw size={10} /> Đổi ngữ cảnh
           </button>
         </span>
       </div>
@@ -1483,10 +1495,12 @@ export function G1ExploreModelBlock({ b, upd, ctx }) {
       return (
         <div className="flex flex-wrap items-center justify-around gap-3 rounded-xl border border-slate-200 bg-white p-2.5">
           <div className="vcalc-grid-wrap flex flex-col items-center rounded-lg border border-orange-200 bg-orange-50/40 px-3 py-1.5">
-            <div className="grid text-[0.52em] font-extrabold uppercase text-slate-500" style={{ gridTemplateColumns: '1em 1.2em 1.2em' }}>
-              <span /><span className="text-center">Chục</span><span className="text-center">ĐV</span>
+            <div className="mb-0.5 grid items-center" style={{ gridTemplateColumns: '1em repeat(2, minmax(28px, 1.35em))', columnGap: '6px' }}>
+              <span />
+              <span className="whitespace-nowrap text-center text-[10px] font-extrabold leading-none text-slate-500">CHỤC</span>
+              <span className="whitespace-nowrap text-center text-[10px] font-extrabold leading-none text-slate-500">ĐV</span>
             </div>
-            <div className="vcalc-grid" style={{ gridTemplateColumns: '1em 1.2em 1.2em' }}>
+            <div className="vcalc-grid" style={{ gridTemplateColumns: '1em repeat(2, minmax(28px, 1.35em))', columnGap: '6px' }}>
               <span className="vop-cell" style={{ gridColumn: 1, gridRow: '1 / span 2' }}>{opStr}</span>
               <span className="vdigit" style={{ gridColumn: 2, gridRow: 1 }}>{Math.floor(a / 10) || ''}</span>
               <span className="vdigit" style={{ gridColumn: 3, gridRow: 1 }}>{a % 10}</span>
@@ -1494,7 +1508,7 @@ export function G1ExploreModelBlock({ b, upd, ctx }) {
               <span className="vdigit" style={{ gridColumn: 3, gridRow: 2 }}>{bVal % 10}</span>
             </div>
             <div className="vline w-full" />
-            <div className="vcalc-grid text-orange-700" style={{ gridTemplateColumns: '1em 1.2em 1.2em' }}>
+            <div className="vcalc-grid text-orange-700" style={{ gridTemplateColumns: '1em repeat(2, minmax(28px, 1.35em))', columnGap: '6px' }}>
               <span /><span className="vdigit">{res >= 10 ? Math.floor(res / 10) : ''}</span><span className="vdigit">{res % 10}</span>
             </div>
           </div>

@@ -309,11 +309,18 @@ export function useSheetStore() {
   }, [])
 
   const loadTemplate = useCallback((t) => commit(() => ensureShape(t.sheet)), [commit])
+  const importSheet = useCallback((raw) => {
+    const candidate = raw?.sheet && typeof raw.sheet === 'object' ? raw.sheet : raw
+    if (!candidate || typeof candidate !== 'object' || (!Array.isArray(candidate.pages) && !Array.isArray(candidate.blocks))) {
+      throw new Error('File JSON không đúng định dạng phiếu học tập Toán 1.')
+    }
+    commit(() => ensureShape(candidate))
+  }, [commit])
 
   return {
     sheet, commit, setMeta, updatePage, updateBlock, updateCanvasItem,
     addPage, duplicatePage, deletePage, movePage, pushBlocksToNextPage,
-    selectLesson, restore, freshSeed,
+    selectLesson, restore, freshSeed, importSheet,
     undo: () => dispatch({ type: 'undo' }), redo: () => dispatch({ type: 'redo' }),
     canUndo: state.past.length > 0, canRedo: state.future.length > 0,
     templates, saveTemplate, renameTemplate, duplicateTemplate, deleteTemplate, loadTemplate,
